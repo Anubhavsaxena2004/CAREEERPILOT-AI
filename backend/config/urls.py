@@ -14,6 +14,8 @@ urlpatterns = [
     path('api/', include('opportunities.urls')),
     path('api/', include('companies.urls')),
     path('api/', include('outreach.urls')),
+    path('api/', include('applications.urls')),
+    path('api/', include('agents.urls')),
 ]
 
 if settings.DEBUG:
