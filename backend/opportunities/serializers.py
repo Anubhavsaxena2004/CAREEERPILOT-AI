@@ -23,6 +23,8 @@ class OpportunitySerializer(serializers.ModelSerializer):
             'role',
             'description',
             'location',
+            'work_mode',
+            'experience_level',
             'requirements',
             'application_url',
             'source',
@@ -31,7 +33,7 @@ class OpportunitySerializer(serializers.ModelSerializer):
         )
 
     def get_is_sample(self, obj):
-        return obj.source == 'sample'
+        return obj.source in ('sample', 'demo')
 
 
 class OpportunitySearchSerializer(serializers.Serializer):

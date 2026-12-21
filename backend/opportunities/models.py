@@ -12,6 +12,8 @@ class Opportunity(models.Model):
     role = models.CharField(max_length=255)
     description = models.TextField(blank=True)
     location = models.CharField(max_length=255, blank=True)
+    work_mode = models.CharField(max_length=50, blank=True)
+    experience_level = models.CharField(max_length=50, blank=True)
     requirements = models.JSONField(default=list, blank=True)
     application_url = models.URLField(max_length=500, blank=True)
     source = models.CharField(max_length=100, blank=True)

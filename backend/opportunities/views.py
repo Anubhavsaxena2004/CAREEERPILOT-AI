@@ -94,9 +94,23 @@ class OpportunityDetailView(APIView):
 
 
 class OpportunityMatchView(APIView):
-    """Calculate evidence-based match scores for opportunities against the user's profile."""
+    """Retrieve saved match results or calculate evidence-based match scores."""
 
     permission_classes = [IsAuthenticated]
+
+    def get(self, request):
+        profile, _ = CandidateProfile.objects.get_or_create(user=request.user)
+        matches = (
+            profile.match_results.select_related('opportunity', 'opportunity__company')
+            .order_by('-score', '-created_at')
+        )
+        return Response(
+            {
+                'count': matches.count(),
+                'matches': MatchResultSerializer(matches, many=True).data,
+            },
+            status=status.HTTP_200_OK,
+        )
 
     def post(self, request):
         serializer = OpportunityMatchRequestSerializer(data=request.data)

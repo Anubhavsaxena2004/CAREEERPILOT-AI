@@ -10,7 +10,7 @@ class Resume(models.Model):
         on_delete=models.CASCADE,
         related_name='resumes',
     )
-    file = models.FileField(upload_to='resumes/%Y/%m/')
+    file = models.FileField(upload_to='resumes/%Y/%m/', blank=True)
     file_hash = models.CharField(max_length=64, blank=True, db_index=True)
     extracted_text = models.TextField(blank=True)
     uploaded_at = models.DateTimeField(auto_now_add=True)

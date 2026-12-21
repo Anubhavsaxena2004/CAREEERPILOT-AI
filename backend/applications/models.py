@@ -8,7 +8,9 @@ class Application(models.Model):
     class Status(models.TextChoices):
         DRAFT = 'draft', 'Draft'
         READY_FOR_REVIEW = 'ready_for_review', 'Ready for Review'
+        PENDING = 'pending', 'Pending'
         SUBMITTED = 'submitted', 'Submitted'
+        CONTACTED = 'contacted', 'Contacted'
         INTERVIEW = 'interview', 'Interview'
         REJECTED = 'rejected', 'Rejected'
         OFFER = 'offer', 'Offer'
