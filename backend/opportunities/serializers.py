@@ -1,0 +1,73 @@
+from rest_framework import serializers
+
+from companies.models import Company
+
+from .models import MatchResult, Opportunity
+
+
+class CompanySummarySerializer(serializers.ModelSerializer):
+    class Meta:
+        model = Company
+        fields = ('id', 'name', 'website', 'description')
+
+
+class OpportunitySerializer(serializers.ModelSerializer):
+    company = CompanySummarySerializer(read_only=True)
+    is_sample = serializers.SerializerMethodField()
+
+    class Meta:
+        model = Opportunity
+        fields = (
+            'id',
+            'company',
+            'role',
+            'description',
+            'location',
+            'requirements',
+            'application_url',
+            'source',
+            'is_sample',
+            'created_at',
+        )
+
+    def get_is_sample(self, obj):
+        return obj.source == 'sample'
+
+
+class OpportunitySearchSerializer(serializers.Serializer):
+    preferred_roles = serializers.ListField(
+        child=serializers.CharField(), required=False, default=list
+    )
+    skills = serializers.ListField(
+        child=serializers.CharField(), required=False, default=list
+    )
+    location = serializers.CharField(required=False, allow_blank=True, default='')
+    sources = serializers.ListField(
+        child=serializers.ChoiceField(choices=['remotive', 'arbeitnow', 'sample']),
+        required=False,
+    )
+    limit = serializers.IntegerField(required=False, min_value=1, max_value=25, default=10)
+
+
+class OpportunityMatchRequestSerializer(serializers.Serializer):
+    opportunity_id = serializers.IntegerField(required=False)
+    opportunity_ids = serializers.ListField(
+        child=serializers.IntegerField(), required=False
+    )
+
+
+class MatchResultSerializer(serializers.ModelSerializer):
+    opportunity = OpportunitySerializer(read_only=True)
+
+    class Meta:
+        model = MatchResult
+        fields = (
+            'id',
+            'opportunity',
+            'score',
+            'matching_skills',
+            'missing_skills',
+            'explanation',
+            'created_at',
+            'updated_at',
+        )

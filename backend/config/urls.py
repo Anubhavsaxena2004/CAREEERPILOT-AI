@@ -11,6 +11,9 @@ urlpatterns = [
     path('api/', include('accounts.urls')),
     path('api/', include('resumes.urls')),
     path('api/', include('candidates.urls')),
+    path('api/', include('opportunities.urls')),
+    path('api/', include('companies.urls')),
+    path('api/', include('outreach.urls')),
 ]
 
 if settings.DEBUG:
