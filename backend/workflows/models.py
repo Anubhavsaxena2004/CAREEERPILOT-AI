@@ -1,3 +1,23 @@
+from django.conf import settings
 from django.db import models
 
-# Create your models here.
+
+class WorkflowHistory(models.Model):
+    """High-level orchestration workflow action history for a user."""
+
+    user = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.CASCADE,
+        related_name='workflow_histories',
+    )
+    action = models.CharField(max_length=255)
+    timestamp = models.DateTimeField(auto_now_add=True)
+    result = models.JSONField(default=dict, blank=True)
+    updated_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        verbose_name_plural = 'workflow histories'
+        ordering = ['-timestamp']
+
+    def __str__(self):
+        return f'WorkflowHistory({self.user.email}: {self.action})'
