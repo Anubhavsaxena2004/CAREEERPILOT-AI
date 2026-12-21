@@ -11,6 +11,7 @@ class Resume(models.Model):
         related_name='resumes',
     )
     file = models.FileField(upload_to='resumes/%Y/%m/')
+    file_hash = models.CharField(max_length=64, blank=True, db_index=True)
     extracted_text = models.TextField(blank=True)
     uploaded_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)

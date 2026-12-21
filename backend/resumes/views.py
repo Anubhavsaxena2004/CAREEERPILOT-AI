@@ -1,3 +1,50 @@
-from django.shortcuts import render
+from rest_framework import status
+from rest_framework.parsers import FormParser, MultiPartParser
+from rest_framework.permissions import IsAuthenticated
+from rest_framework.response import Response
+from rest_framework.views import APIView
 
-# Create your views here.
+from .models import Resume
+from .serializers import ResumeSerializer, ResumeUploadSerializer
+from .services import ResumeExtractionError, compute_file_hash, extract_pdf_text
+
+
+class ResumeUploadView(APIView):
+    """Upload a PDF resume, store it in media storage, and extract text via PyMuPDF."""
+
+    permission_classes = [IsAuthenticated]
+    parser_classes = [MultiPartParser, FormParser]
+
+    def post(self, request):
+        serializer = ResumeUploadSerializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+
+        uploaded_file = serializer.validated_data['file']
+        file_bytes = uploaded_file.read()
+        uploaded_file.seek(0)
+
+        file_hash = compute_file_hash(file_bytes)
+        existing = (
+            Resume.objects.filter(user=request.user, file_hash=file_hash)
+            .order_by('-uploaded_at')
+            .first()
+        )
+        if existing and existing.extracted_text:
+            data = ResumeSerializer(existing).data
+            data['reused'] = True
+            return Response(data, status=status.HTTP_200_OK)
+
+        try:
+            extracted_text = extract_pdf_text(file_bytes)
+        except ResumeExtractionError as exc:
+            return Response({'detail': str(exc)}, status=status.HTTP_400_BAD_REQUEST)
+
+        resume = Resume.objects.create(
+            user=request.user,
+            file=uploaded_file,
+            file_hash=file_hash,
+            extracted_text=extracted_text,
+        )
+        data = ResumeSerializer(resume).data
+        data['reused'] = False
+        return Response(data, status=status.HTTP_201_CREATED)

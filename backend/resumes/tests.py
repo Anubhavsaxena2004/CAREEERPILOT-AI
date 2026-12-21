@@ -1,3 +1,81 @@
-from django.test import TestCase
+import tempfile
 
-# Create your tests here.
+import pymupdf
+from django.contrib.auth import get_user_model
+from django.core.files.uploadedfile import SimpleUploadedFile
+from django.test import override_settings
+from django.urls import reverse
+from rest_framework import status
+from rest_framework.test import APITestCase
+
+from resumes.models import Resume
+
+User = get_user_model()
+
+
+def _make_pdf_bytes(text: str | None) -> bytes:
+    doc = pymupdf.open()
+    page = doc.new_page()
+    if text:
+        page.insert_text((72, 72), text)
+    pdf_bytes = doc.tobytes()
+    doc.close()
+    return pdf_bytes
+
+
+class ResumeUploadAPITests(APITestCase):
+    """Test PDF resume upload, PyMuPDF extraction, deduplication, and validation."""
+
+    def setUp(self):
+        self.user = User.objects.create_user(
+            email='resume.user@example.com',
+            name='Resume User',
+            password='StrongPassword123!',
+        )
+        self.url = reverse('resume-upload')
+
+    def test_upload_requires_authentication(self):
+        pdf_file = SimpleUploadedFile('resume.pdf', _make_pdf_bytes('Hello'), content_type='application/pdf')
+        response = self.client.post(self.url, {'file': pdf_file}, format='multipart')
+        self.assertEqual(response.status_code, status.HTTP_401_UNAUTHORIZED)
+
+    def test_valid_pdf_upload_extracts_text_and_deduplicates(self):
+        self.client.force_authenticate(user=self.user)
+        pdf_bytes = _make_pdf_bytes('Alex Student\nSkills: Python, Django, React')
+
+        with tempfile.TemporaryDirectory() as tmp_media:
+            with override_settings(MEDIA_ROOT=tmp_media):
+                pdf_file = SimpleUploadedFile('resume.pdf', pdf_bytes, content_type='application/pdf')
+                response = self.client.post(self.url, {'file': pdf_file}, format='multipart')
+                self.assertEqual(response.status_code, status.HTTP_201_CREATED)
+                self.assertIn('Python, Django, React', response.data['extracted_text'])
+                self.assertFalse(response.data['reused'])
+                self.assertEqual(Resume.objects.filter(user=self.user).count(), 1)
+
+                # Uploading identical PDF again reuses existing extraction
+                pdf_file_dup = SimpleUploadedFile('resume.pdf', pdf_bytes, content_type='application/pdf')
+                dup_response = self.client.post(self.url, {'file': pdf_file_dup}, format='multipart')
+                self.assertEqual(dup_response.status_code, status.HTTP_200_OK)
+                self.assertTrue(dup_response.data['reused'])
+                self.assertEqual(Resume.objects.filter(user=self.user).count(), 1)
+
+    def test_rejects_non_pdf_and_unreadable_or_empty_pdfs(self):
+        self.client.force_authenticate(user=self.user)
+
+        txt_file = SimpleUploadedFile('resume.txt', b'not a pdf', content_type='text/plain')
+        self.assertEqual(
+            self.client.post(self.url, {'file': txt_file}, format='multipart').status_code,
+            status.HTTP_400_BAD_REQUEST,
+        )
+
+        corrupt_pdf = SimpleUploadedFile('corrupt.pdf', b'%PDF-1.4 broken', content_type='application/pdf')
+        self.assertEqual(
+            self.client.post(self.url, {'file': corrupt_pdf}, format='multipart').status_code,
+            status.HTTP_400_BAD_REQUEST,
+        )
+
+        blank_pdf = SimpleUploadedFile('blank.pdf', _make_pdf_bytes(None), content_type='application/pdf')
+        self.assertEqual(
+            self.client.post(self.url, {'file': blank_pdf}, format='multipart').status_code,
+            status.HTTP_400_BAD_REQUEST,
+        )
