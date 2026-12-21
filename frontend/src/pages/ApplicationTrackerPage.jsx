@@ -13,18 +13,22 @@ import { applicationService, extractErrorMessage } from '../services/api';
 
 const STATUS_OPTIONS = [
   { value: 'all', label: 'All' },
-  { value: 'draft', label: 'Draft' },
-  { value: 'ready_for_review', label: 'Pending Review' },
   { value: 'submitted', label: 'Applied' },
+  { value: 'pending', label: 'Pending' },
+  { value: 'contacted', label: 'Contacted' },
   { value: 'interview', label: 'Interview' },
   { value: 'rejected', label: 'Rejected' },
+  { value: 'ready_for_review', label: 'Ready for Review' },
+  { value: 'draft', label: 'Draft' },
   { value: 'offer', label: 'Offer' },
 ];
 
 const STATUS_TONE = {
   draft: 'slate',
   ready_for_review: 'amber',
+  pending: 'amber',
   submitted: 'indigo',
+  contacted: 'sky',
   interview: 'emerald',
   rejected: 'rose',
   offer: 'emerald',
@@ -119,7 +123,12 @@ export default function ApplicationTrackerPage() {
                 {applications.map((app) => (
                   <tr key={app.id} className="hover:bg-slate-50">
                     <td className="px-5 py-3.5 font-medium text-slate-900">
-                      {app.opportunity_detail?.role}
+                      <div className="flex items-center gap-2">
+                        <span>{app.opportunity_detail?.role}</span>
+                        {app.opportunity_detail?.is_sample && (
+                          <Badge tone="amber">Demo Application</Badge>
+                        )}
+                      </div>
                     </td>
                     <td className="px-5 py-3.5 text-slate-600">
                       {app.opportunity_detail?.company?.name}
@@ -139,8 +148,10 @@ export default function ApplicationTrackerPage() {
                         className="rounded-md border border-slate-300 px-2 py-1 text-xs bg-white focus:border-indigo-500 focus:outline-none"
                       >
                         <option value="draft">Draft</option>
-                        <option value="ready_for_review">Pending Review</option>
+                        <option value="ready_for_review">Ready for Review</option>
+                        <option value="pending">Pending</option>
                         <option value="submitted">Applied</option>
+                        <option value="contacted">Contacted</option>
                         <option value="interview">Interview</option>
                         <option value="rejected">Rejected</option>
                         <option value="offer">Offer</option>

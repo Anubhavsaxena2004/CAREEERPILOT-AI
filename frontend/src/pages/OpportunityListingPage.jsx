@@ -139,13 +139,17 @@ export default function OpportunityListingPage() {
                     <p className="text-sm text-indigo-600 font-medium">{opp.company?.name}</p>
                   </div>
                   <Badge tone={opp.is_sample ? 'amber' : 'emerald'}>
-                    {opp.is_sample ? 'Sample' : opp.source || 'Stored'}
+                    {opp.is_sample ? 'DEMO DATA — Demo Opportunity' : opp.source || 'Stored'}
                   </Badge>
                 </div>
 
-                <div className="flex items-center gap-1.5 text-xs text-slate-500 mt-2">
-                  <MapPin className="w-3.5 h-3.5" />
-                  <span>{opp.location || 'Remote'}</span>
+                <div className="flex flex-wrap items-center gap-2 text-xs text-slate-500 mt-2">
+                  <span className="inline-flex items-center gap-1">
+                    <MapPin className="w-3.5 h-3.5" />
+                    {opp.location || 'Remote'}
+                  </span>
+                  {opp.work_mode && <Badge tone="slate">{opp.work_mode}</Badge>}
+                  {opp.experience_level && <Badge tone="slate">{opp.experience_level}</Badge>}
                 </div>
 
                 <p className="text-sm text-slate-600 mt-3 line-clamp-3">

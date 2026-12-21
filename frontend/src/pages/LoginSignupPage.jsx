@@ -1,10 +1,14 @@
 import { useState } from 'react';
 import { Navigate, useNavigate } from 'react-router-dom';
-import { Briefcase } from 'lucide-react';
+import { Briefcase, Sparkles } from 'lucide-react';
 
-import { Alert, Button, Card } from '../components/UI';
+import { Alert, Badge, Button, Card } from '../components/UI';
 import { useAuth } from '../hooks/useAuth';
 import { extractErrorMessage } from '../services/api';
+
+const SHOW_DEMO_MODE =
+  import.meta.env.DEV || import.meta.env.VITE_ENABLE_DEMO_MODE === 'true';
+
 
 export default function LoginSignupPage({ initialMode = 'login' }) {
   const { isAuthenticated, login, register } = useAuth();
@@ -147,6 +151,38 @@ export default function LoginSignupPage({ initialMode = 'login' }) {
               : 'Create Account'}
           </Button>
         </form>
+
+        {SHOW_DEMO_MODE && mode === 'login' && (
+          <div className="mt-6 pt-5 border-t border-slate-200">
+            <div className="flex items-center justify-between mb-2">
+              <span className="text-xs font-semibold uppercase tracking-wider text-slate-600">
+                Demo Mode
+              </span>
+              <Badge tone="amber">Local Evaluation</Badge>
+            </div>
+            <div className="rounded-lg bg-slate-50 border border-slate-200 p-3 text-xs text-slate-600 space-y-1 mb-3">
+              <p>
+                <span className="font-medium text-slate-800">Email:</span> demo@careerpilot.ai
+              </p>
+              <p>
+                <span className="font-medium text-slate-800">Password:</span> Demo@12345
+              </p>
+            </div>
+            <Button
+              type="button"
+              variant="secondary"
+              className="w-full"
+              onClick={() => {
+                setEmail('demo@careerpilot.ai');
+                setPassword('Demo@12345');
+                setError('');
+              }}
+            >
+              <Sparkles className="w-4 h-4 text-indigo-600" />
+              Try Demo Account
+            </Button>
+          </div>
+        )}
       </Card>
     </div>
   );

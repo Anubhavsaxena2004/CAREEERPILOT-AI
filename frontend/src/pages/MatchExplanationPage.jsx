@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Target } from 'lucide-react';
 
 import {
@@ -14,9 +14,26 @@ import { extractErrorMessage, opportunityService } from '../services/api';
 
 export default function MatchExplanationPage() {
   const [matches, setMatches] = useState([]);
-  const [loading, setLoading] = useState(false);
+  const [loading, setLoading] = useState(true);
   const [hasRun, setHasRun] = useState(false);
   const [error, setError] = useState('');
+
+  useEffect(() => {
+    let active = true;
+    opportunityService
+      .getSavedMatches()
+      .then((data) => {
+        if (!active) return;
+        const list = data.matches || [];
+        setMatches(list);
+        if (list.length > 0) setHasRun(true);
+      })
+      .catch((err) => active && setError(extractErrorMessage(err, 'Failed to load saved matches.')))
+      .finally(() => active && setLoading(false));
+    return () => {
+      active = false;
+    };
+  }, []);
 
   const handleRunMatching = async () => {
     setLoading(true);
@@ -77,9 +94,14 @@ export default function MatchExplanationPage() {
                   </h2>
                   <p className="text-sm text-indigo-600">{match.opportunity?.company?.name}</p>
                 </div>
-                <Badge tone={match.score >= 60 ? 'emerald' : match.score >= 30 ? 'amber' : 'slate'}>
-                  {match.score}% Match
-                </Badge>
+                <div className="flex items-center gap-2">
+                  {match.opportunity?.is_sample && (
+                    <Badge tone="amber">Sample AI Analysis</Badge>
+                  )}
+                  <Badge tone={match.score >= 60 ? 'emerald' : match.score >= 30 ? 'amber' : 'slate'}>
+                    {match.score}% Match
+                  </Badge>
+                </div>
               </div>
 
               <p className="text-sm text-slate-700 mb-4">{match.explanation}</p>

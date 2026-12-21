@@ -26,8 +26,10 @@ import {
   opportunityService,
   outreachService,
 } from '../services/api';
+import { useAuth } from '../hooks/useAuth';
 
 export default function DashboardPage() {
+  const { user } = useAuth();
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
   const [jobsCount, setJobsCount] = useState(0);
@@ -63,17 +65,29 @@ export default function DashboardPage() {
   const emailsSent = drafts.filter((d) => d.status === 'sent').length;
   const interviewsReceived = applications.filter((a) => a.status === 'interview').length;
 
+  const isDemoMode = user?.email === 'demo@careerpilot.ai';
+
   return (
     <div>
       <PageHeader
         title="Mission Control"
         description="Overview of your autonomous career execution pipeline."
         actions={
-          <Link to="/opportunities">
-            <Button size="sm">Discover Opportunities</Button>
-          </Link>
+          <div className="flex items-center gap-2">
+            {isDemoMode && <Badge tone="amber">DEMO MODE</Badge>}
+            <Link to="/opportunities">
+              <Button size="sm">Discover Opportunities</Button>
+            </Link>
+          </div>
         }
       />
+
+      {isDemoMode && (
+        <Alert type="info" className="mb-5">
+          <strong>DEMO MODE Active:</strong> You are exploring CareerPilot AI with seeded sample
+          companies, demo opportunities, illustrative match scores, and sample outreach drafts.
+        </Alert>
+      )}
 
       {error && (
         <Alert type="error" className="mb-5">

@@ -129,16 +129,21 @@ export default function CompanyResearchPage() {
                   <Building2 className="w-4 h-4 text-indigo-600" />
                   <h3 className="text-sm font-semibold text-slate-900">{c.name}</h3>
                 </div>
-                {c.website && (
-                  <a
-                    href={c.website}
-                    target="_blank"
-                    rel="noreferrer"
-                    className="inline-flex items-center gap-1 text-xs text-indigo-600 hover:underline"
-                  >
-                    <Globe className="w-3.5 h-3.5" /> Website
-                  </a>
-                )}
+                <div className="flex items-center gap-2">
+                  {c.description?.includes('[Sample Company Research]') && (
+                    <Badge tone="amber">Sample Company Research</Badge>
+                  )}
+                  {c.website && (
+                    <a
+                      href={c.website}
+                      target="_blank"
+                      rel="noreferrer"
+                      className="inline-flex items-center gap-1 text-xs text-indigo-600 hover:underline"
+                    >
+                      <Globe className="w-3.5 h-3.5" /> Website
+                    </a>
+                  )}
+                </div>
               </div>
               <p className="text-sm text-slate-600 mt-2">
                 {c.description || 'No research summary stored yet.'}

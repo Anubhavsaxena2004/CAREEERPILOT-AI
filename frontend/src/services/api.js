@@ -106,6 +106,7 @@ export const opportunityService = {
   search: (payload) => apiClient.post('/opportunities/search/', payload).then((r) => r.data),
   list: (params = {}) => apiClient.get('/opportunities/', { params }).then((r) => r.data),
   detail: (id) => apiClient.get(`/opportunities/${id}/`).then((r) => r.data),
+  getSavedMatches: () => apiClient.get('/opportunities/match/').then((r) => r.data),
   match: (payload = {}) => apiClient.post('/opportunities/match/', payload).then((r) => r.data),
 };
 
