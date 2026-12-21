@@ -9,33 +9,61 @@ import {
   LoadingSpinner,
   PageHeader,
 } from '../components/UI';
-import { profileService } from '../services/api';
+import {
+  applicationService,
+  extractErrorMessage,
+  opportunityService,
+} from '../services/api';
 
 export default function ApplicationAutofillPage() {
-  const [profile, setProfile] = useState(null);
+  const [opportunities, setOpportunities] = useState([]);
+  const [selectedOppId, setSelectedOppId] = useState('');
   const [loading, setLoading] = useState(true);
-  const [applicationUrl, setApplicationUrl] = useState('https://example.com/jobs/apply');
-  const [reviewed, setReviewed] = useState(false);
+  const [preparing, setPreparing] = useState(false);
+  const [error, setError] = useState('');
+  const [result, setResult] = useState(null);
 
   useEffect(() => {
     let active = true;
-    profileService
-      .get()
-      .then((data) => active && setProfile(data))
+    opportunityService
+      .list()
+      .then((data) => {
+        if (!active) return;
+        const list = data.results || [];
+        setOpportunities(list);
+        if (list[0]) setSelectedOppId(String(list[0].id));
+      })
+      .catch((err) => active && setError(extractErrorMessage(err, 'Failed to load opportunities.')))
       .finally(() => active && setLoading(false));
     return () => {
       active = false;
     };
   }, []);
 
-  if (loading) return <LoadingSpinner label="Loading candidate mapping..." />;
+  const handlePrepare = async (e) => {
+    e.preventDefault();
+    if (!selectedOppId) return;
+    setPreparing(true);
+    setError('');
+    try {
+      const data = await applicationService.autofill(Number(selectedOppId));
+      setResult(data);
+    } catch (err) {
+      setError(extractErrorMessage(err, 'Failed to prepare application autofill.'));
+    } finally {
+      setPreparing(false);
+    }
+  };
+
+  if (loading) return <LoadingSpinner label="Loading opportunities for autofill..." />;
+
+  const mapping = result?.autofill?.field_mapping;
 
   return (
     <div>
       <PageHeader
         title="Application Autofill Review"
-        description="Inspect mapped candidate fields before any browser form automation runs."
-        actions={<Badge tone="amber">Preview — Backend Autofill Endpoint Pending</Badge>}
+        description="Prepare mapped candidate fields for an opportunity and create a reviewable application draft."
       />
 
       <Alert type="info" className="mb-6">
@@ -43,51 +71,70 @@ export default function ApplicationAutofillPage() {
         control back to you if a site requires login or CAPTCHA verification.
       </Alert>
 
-      <Card className="p-6 space-y-4">
-        <div>
-          <label className="block text-sm font-medium text-slate-700 mb-1">
-            Target Application URL
-          </label>
-          <input
-            type="url"
-            value={applicationUrl}
-            onChange={(e) => setApplicationUrl(e.target.value)}
-            className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm focus:border-indigo-500 focus:outline-none"
-          />
-        </div>
+      {error && (
+        <Alert type="error" className="mb-4">
+          {error}
+        </Alert>
+      )}
 
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-4 pt-2">
-          <div className="p-3.5 rounded-lg bg-slate-50 border border-slate-200">
-            <p className="text-xs text-slate-500">Full Name</p>
-            <p className="text-sm font-medium text-slate-900 mt-0.5">{profile?.user_name}</p>
-          </div>
-          <div className="p-3.5 rounded-lg bg-slate-50 border border-slate-200">
-            <p className="text-xs text-slate-500">Email</p>
-            <p className="text-sm font-medium text-slate-900 mt-0.5">{profile?.user_email}</p>
-          </div>
-          <div className="p-3.5 rounded-lg bg-slate-50 border border-slate-200">
-            <p className="text-xs text-slate-500">Preferred Location</p>
-            <p className="text-sm font-medium text-slate-900 mt-0.5">
-              {profile?.preferred_location || 'Not set'}
-            </p>
-          </div>
-          <div className="p-3.5 rounded-lg bg-slate-50 border border-slate-200">
-            <p className="text-xs text-slate-500">Skills</p>
-            <p className="text-sm font-medium text-slate-900 mt-0.5">
-              {(profile?.skills || []).join(', ') || 'None added'}
-            </p>
-          </div>
-        </div>
-
-        <div className="flex items-center justify-between pt-4 border-t border-slate-100">
-          <span className="text-xs text-slate-500">
-            {reviewed ? 'Fields marked as reviewed.' : 'Confirm mapped fields before proceeding.'}
-          </span>
-          <Button onClick={() => setReviewed(true)}>
+      <Card className="p-6 space-y-5">
+        <form onSubmit={handlePrepare} className="flex flex-col sm:flex-row gap-3">
+          <select
+            value={selectedOppId}
+            onChange={(e) => setSelectedOppId(e.target.value)}
+            className="flex-1 rounded-lg border border-slate-300 px-3 py-2 text-sm bg-white focus:border-indigo-500 focus:outline-none"
+          >
+            {opportunities.length === 0 ? (
+              <option value="">No opportunities discovered yet</option>
+            ) : (
+              opportunities.map((o) => (
+                <option key={o.id} value={o.id}>
+                  {o.role} — {o.company?.name}
+                </option>
+              ))
+            )}
+          </select>
+          <Button type="submit" disabled={preparing || !selectedOppId}>
             <Sparkles className="w-4 h-4" />
-            {reviewed ? 'Reviewed & Ready' : 'Confirm Field Mapping'}
+            {preparing ? 'Preparing...' : 'Prepare Autofill Mapping'}
           </Button>
-        </div>
+        </form>
+
+        {result && mapping && (
+          <div className="pt-4 border-t border-slate-200 space-y-4">
+            <div className="flex items-center justify-between">
+              <span className="text-sm font-semibold text-slate-900">
+                Mapped Application Fields
+              </span>
+              <Badge tone="emerald">
+                {result.application?.status?.replace('_', ' ')}
+              </Badge>
+            </div>
+
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+              <div className="p-3.5 rounded-lg bg-slate-50 border border-slate-200">
+                <p className="text-xs text-slate-500">Full Name</p>
+                <p className="text-sm font-medium text-slate-900 mt-0.5">{mapping.full_name}</p>
+              </div>
+              <div className="p-3.5 rounded-lg bg-slate-50 border border-slate-200">
+                <p className="text-xs text-slate-500">Email</p>
+                <p className="text-sm font-medium text-slate-900 mt-0.5">{mapping.email}</p>
+              </div>
+              <div className="p-3.5 rounded-lg bg-slate-50 border border-slate-200">
+                <p className="text-xs text-slate-500">Preferred Location</p>
+                <p className="text-sm font-medium text-slate-900 mt-0.5">
+                  {mapping.preferred_location || 'Not set'}
+                </p>
+              </div>
+              <div className="p-3.5 rounded-lg bg-slate-50 border border-slate-200">
+                <p className="text-xs text-slate-500">Skills</p>
+                <p className="text-sm font-medium text-slate-900 mt-0.5">
+                  {(mapping.skills || []).join(', ') || 'None added'}
+                </p>
+              </div>
+            </div>
+          </div>
+        )}
       </Card>
     </div>
   );

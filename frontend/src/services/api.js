@@ -120,64 +120,14 @@ export const outreachService = {
   approve: (payload) => apiClient.post('/outreach/approve/', payload).then((r) => r.data),
 };
 
-/**
- * Preview-only client data for endpoints not yet implemented in backend
- * (POST /api/application/autofill/, GET /api/applications/, GET /api/agents/logs/).
- */
-export const previewMockService = {
-  getApplications: () => [
-    {
-      id: 'preview-1',
-      role: 'Backend Engineering Intern',
-      company: 'CareerPilot Demo Labs',
-      location: 'Remote',
-      status: 'Applied',
-      appliedDate: '2026-12-18',
-      isPreview: true,
-    },
-    {
-      id: 'preview-2',
-      role: 'Full-Stack Software Intern',
-      company: 'DataForge Systems',
-      location: 'Remote',
-      status: 'Interview',
-      appliedDate: '2026-12-15',
-      isPreview: true,
-    },
-    {
-      id: 'preview-3',
-      role: 'Python Developer Intern',
-      company: 'CloudScale AI',
-      location: 'Hybrid',
-      status: 'Pending',
-      appliedDate: '2026-12-20',
-      isPreview: true,
-    },
-  ],
-  getAgentLogs: () => [
-    {
-      id: 'log-1',
-      agent: 'ProfileAgent',
-      action: 'Extracted candidate skills from uploaded resume',
-      status: 'Completed',
-      timestamp: 'Just now',
-      isPreview: true,
-    },
-    {
-      id: 'log-2',
-      agent: 'DiscoveryAgent',
-      action: 'Normalized opportunity search parameters',
-      status: 'Completed',
-      timestamp: '5m ago',
-      isPreview: true,
-    },
-    {
-      id: 'log-3',
-      agent: 'OutreachAgent',
-      action: 'Generated personalized draft awaiting user approval',
-      status: 'Pending Approval',
-      timestamp: '12m ago',
-      isPreview: true,
-    },
-  ],
+export const applicationService = {
+  autofill: (opportunityId) =>
+    apiClient.post('/application/autofill/', { opportunity_id: opportunityId }).then((r) => r.data),
+  list: (params = {}) => apiClient.get('/applications/', { params }).then((r) => r.data),
+  updateStatus: (id, status) =>
+    apiClient.patch(`/applications/${id}/`, { status }).then((r) => r.data),
+};
+
+export const agentService = {
+  logs: () => apiClient.get('/agents/logs/').then((r) => r.data),
 };

@@ -20,10 +20,11 @@ import {
   StatCard,
 } from '../components/UI';
 import {
+  agentService,
+  applicationService,
   extractErrorMessage,
   opportunityService,
   outreachService,
-  previewMockService,
 } from '../services/api';
 
 export default function DashboardPage() {
@@ -31,14 +32,23 @@ export default function DashboardPage() {
   const [error, setError] = useState('');
   const [jobsCount, setJobsCount] = useState(0);
   const [drafts, setDrafts] = useState([]);
+  const [applications, setApplications] = useState([]);
+  const [agentLogs, setAgentLogs] = useState([]);
 
   useEffect(() => {
     let active = true;
-    Promise.all([opportunityService.list(), outreachService.list()])
-      .then(([opps, outreach]) => {
+    Promise.all([
+      opportunityService.list(),
+      outreachService.list(),
+      applicationService.list(),
+      agentService.logs(),
+    ])
+      .then(([opps, outreach, apps, logs]) => {
         if (!active) return;
         setJobsCount(opps.count || 0);
         setDrafts(outreach.results || []);
+        setApplications(apps.results || []);
+        setAgentLogs(logs.results || []);
       })
       .catch((err) => active && setError(extractErrorMessage(err, 'Failed to load dashboard.')))
       .finally(() => active && setLoading(false));
@@ -49,12 +59,9 @@ export default function DashboardPage() {
 
   if (loading) return <LoadingSpinner label="Loading dashboard metrics..." />;
 
-  const previewApps = previewMockService.getApplications();
-  const previewLogs = previewMockService.getAgentLogs();
-
   const pendingApprovals = drafts.filter((d) => d.status === 'pending_approval').length;
   const emailsSent = drafts.filter((d) => d.status === 'sent').length;
-  const interviewsReceived = previewApps.filter((a) => a.status === 'Interview').length;
+  const interviewsReceived = applications.filter((a) => a.status === 'interview').length;
 
   return (
     <div>
@@ -77,9 +84,9 @@ export default function DashboardPage() {
       <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-5 gap-4 mb-6">
         <StatCard
           label="Total Applications"
-          value={previewApps.length}
+          value={applications.length}
           icon={Briefcase}
-          hint="Preview tracker"
+          hint="Tracked in SQLite"
           tone="indigo"
         />
         <StatCard
@@ -100,7 +107,7 @@ export default function DashboardPage() {
           label="Interviews Received"
           value={interviewsReceived}
           icon={CheckSquare}
-          hint="Preview tracker"
+          hint="Active interviews"
           tone="emerald"
         />
         <StatCard
@@ -119,24 +126,29 @@ export default function DashboardPage() {
               <Activity className="w-4 h-4 text-indigo-600" />
               <h2 className="text-base font-semibold text-slate-900">Recent Agent Activity</h2>
             </div>
-            <Badge tone="slate">Preview Feed</Badge>
+            <Badge tone="indigo">Live Logs</Badge>
           </div>
-          <div className="divide-y divide-slate-100">
-            {previewLogs.map((log) => (
-              <div key={log.id} className="py-3 flex items-start justify-between gap-3">
-                <div>
-                  <p className="text-sm font-medium text-slate-900">{log.agent}</p>
-                  <p className="text-xs text-slate-500 mt-0.5">{log.action}</p>
-                </div>
-                <div className="text-right shrink-0">
-                  <Badge tone={log.status === 'Completed' ? 'emerald' : 'amber'}>
+          {agentLogs.length === 0 ? (
+            <p className="text-sm text-slate-500 py-8 text-center">
+              No agent executions recorded yet. Search opportunities, research a company, or draft an email.
+            </p>
+          ) : (
+            <div className="divide-y divide-slate-100">
+              {agentLogs.slice(0, 6).map((log) => (
+                <div key={log.id} className="py-3 flex items-start justify-between gap-3">
+                  <div>
+                    <p className="text-sm font-medium text-slate-900">{log.agent_name}</p>
+                    <p className="text-xs text-slate-500 mt-0.5">
+                      {new Date(log.created_at).toLocaleString()}
+                    </p>
+                  </div>
+                  <Badge tone={log.status === 'completed' ? 'emerald' : 'amber'}>
                     {log.status}
                   </Badge>
-                  <p className="text-[11px] text-slate-400 mt-1">{log.timestamp}</p>
                 </div>
-              </div>
-            ))}
-          </div>
+              ))}
+            </div>
+          )}
         </Card>
 
         <Card className="p-6">
