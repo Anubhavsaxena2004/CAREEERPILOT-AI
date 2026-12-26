@@ -52,8 +52,14 @@ export default function OpportunityListingPage() {
         location: locationFilter,
         limit: 10,
       });
-      setMessage(`Discovered and stored ${data.count} opportunity record(s) from "${source}".`);
-      await fetchList({ q: query, location: locationFilter });
+      const problem = data.provider_errors?.[source];
+      if (data.count > 0 || !problem) {
+        setMessage(`Discovered and stored ${data.count} opportunity record(s) from "${source}".`);
+      }
+      // The provider already applied the location and may word it differently, for example
+      // "Bangalore, Karnataka" for India. Filtering by it again would hide what was just found.
+      await fetchList({ q: query });
+      if (problem) setError(`${source}: ${problem}`);
     } catch (err) {
       setError(extractErrorMessage(err, 'Opportunity search failed.'));
     } finally {

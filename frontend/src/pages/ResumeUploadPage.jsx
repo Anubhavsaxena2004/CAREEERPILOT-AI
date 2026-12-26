@@ -51,6 +51,8 @@ export default function ResumeUploadPage() {
             <Alert type="success" className="mb-4">
               Resume processed successfully{' '}
               {result.reused ? '(reused existing extraction).' : '(new extraction saved).'}
+              {result.profile_fields_filled?.length > 0 &&
+                ` Added to your profile: ${result.profile_fields_filled.join(', ').replaceAll('_', ' ')}.`}
             </Alert>
           )}
 

@@ -112,6 +112,14 @@ export default function CompanyResearchPage() {
               ))}
             </div>
           )}
+          {latestResearch.research?.required_skills?.length > 0 && (
+            <p className="text-sm text-slate-700 mt-3">
+              <span className="font-medium">
+                Your match: {latestResearch.research.candidate_match}%.
+              </span>{' '}
+              {latestResearch.research.reason}
+            </p>
+          )}
           {latestResearch.fetch_note && (
             <p className="text-xs text-slate-500 mt-2">Note: {latestResearch.fetch_note}</p>
           )}

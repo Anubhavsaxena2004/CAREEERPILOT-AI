@@ -75,6 +75,12 @@ class DiscoveryUtilityTests(unittest.TestCase):
         self.assertEqual(results[0].source, "greenhouse")
         self.assertEqual(results[0].apply_url, "https://jobs.example/role")
 
+    def test_dedup_recognises_a_repeat_of_the_very_first_link(self):
+        first = opportunity(location="Bengaluru, India")
+        repeat = opportunity(location="Bangalore, Karnataka")
+
+        self.assertEqual(len(deduplicate_opportunities([first, repeat])), 1)
+
     def test_entry_level_filter_removes_senior_roles_and_ranks_skill_overlap(self):
         candidate = CandidateProfile(skills=["Python", "Django"])
         junior = opportunity(

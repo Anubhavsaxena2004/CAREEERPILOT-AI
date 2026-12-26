@@ -63,9 +63,9 @@ def deduplicate_opportunities(
     for item in items:
         item.apply_url = canonicalize_url(item.apply_url)
         item.fingerprint = build_fingerprint(item)
-        existing_index = (
-            by_url.get(item.apply_url) if item.apply_url else None
-        ) or by_fingerprint.get(item.fingerprint)
+        existing_index = by_url.get(item.apply_url) if item.apply_url else None
+        if existing_index is None:
+            existing_index = by_fingerprint.get(item.fingerprint)
 
         if existing_index is None:
             existing_index = len(selected)
