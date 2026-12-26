@@ -14,11 +14,12 @@ class EmailDraftSerializer(serializers.ModelSerializer):
             'company_name',
             'subject',
             'body',
+            'contacts',
             'status',
             'created_at',
             'updated_at',
         )
-        read_only_fields = ('id', 'company_name', 'status', 'created_at', 'updated_at')
+        read_only_fields = ('id', 'company_name', 'contacts', 'status', 'created_at', 'updated_at')
 
 
 class OutreachGenerateSerializer(serializers.Serializer):

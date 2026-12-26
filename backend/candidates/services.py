@@ -1,4 +1,4 @@
-"""Fill a CandidateProfile from resume text using the profile agent."""
+"""Exchange candidate details between CandidateProfile and the agents."""
 
 import sys
 from pathlib import Path
@@ -15,6 +15,19 @@ from ai_engine.agents.profile_agent import ProfileAgent  # noqa: E402
 
 LIST_FIELDS = ('skills', 'preferred_roles')
 RECORD_FIELDS = ('education', 'experience', 'projects')
+
+
+def candidate_for_agents(user, profile) -> dict:
+    """Describe the user in the form the research, outreach and application agents expect."""
+    return {
+        'name': user.name,
+        'email': user.email,
+        'skills': profile.skills,
+        'education': profile.education,
+        'experience': profile.experience,
+        'projects': profile.projects,
+        'preferred_location': profile.preferred_location,
+    }
 
 
 def fill_profile_from_resume(user, resume_text: str) -> list[str]:

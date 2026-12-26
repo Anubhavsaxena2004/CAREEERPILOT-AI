@@ -147,6 +147,27 @@ class OrchestratorUnitTests(OfflineTestCase):
         self.assertEqual(second['workflow_status'], 'completed')
         self.assertTrue(second['stages']['profile']['cached'])
 
+    def test_orchestrator_passes_research_to_outreach(self):
+        result = self.orchestrator.run_workflow(
+            resume_text='Skilled in Java, Python and React.',
+            company_info={'name': 'Acme AI', 'website': 'https://acme.example.com'},
+            candidate_meta={'name': 'Alex'},
+        )
+        outreach = result['stages']['outreach']
+        self.assertIn('Developer tools built with Python and React', outreach['body'])
+        self.assertEqual(outreach['highlighted_skills'], ['Python', 'React', 'Java'])
+
+    def test_orchestrator_retries_a_failed_stage(self):
+        failed = {'status': 'failed', 'opportunities': []}
+        found = {'status': 'completed', 'opportunities': ['job']}
+        with patch.object(self.orchestrator.discovery_agent, 'run', side_effect=[failed, found]):
+            first = self.orchestrator.run_workflow(resume_text='Skilled in Python.')
+            second = self.orchestrator.run_workflow(resume_text='Skilled in Python.')
+
+        self.assertEqual(first['stages']['discovery']['status'], 'failed')
+        self.assertEqual(second['stages']['discovery']['opportunities'], ['job'])
+        self.assertTrue(second['stages']['profile']['cached'])
+
     def test_orchestrator_handles_validation_errors(self):
         result = self.orchestrator.run_workflow(resume_text='')
         self.assertEqual(result['workflow_status'], 'failed')

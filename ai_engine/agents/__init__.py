@@ -1,4 +1,4 @@
-"""Specialized AI agent placeholders for CareerPilot AI."""
+"""The five CareerPilot AI agents."""
 
 from .application_agent import ApplicationAgent
 from .discovery_agent import DiscoveryAgent

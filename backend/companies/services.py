@@ -4,6 +4,7 @@ import sys
 from pathlib import Path
 
 from agents.models import AgentExecution
+from candidates.services import candidate_for_agents
 from workflows.models import WorkflowHistory
 
 from .models import Company
@@ -32,13 +33,7 @@ def research_company(
         company_name=company.name,
         website=effective_website,
         opportunity_role=opportunity.role if opportunity else '',
-        candidate_profile={
-            'name': user.name,
-            'skills': profile.skills,
-            'education': profile.education,
-            'experience': profile.experience,
-            'projects': profile.projects,
-        } if profile else None,
+        candidate_profile=candidate_for_agents(user, profile) if profile else None,
         job_description=opportunity.description if opportunity else '',
         required_skills=opportunity.requirements if opportunity else None,
     )
@@ -48,6 +43,7 @@ def research_company(
         summary_text = result['summary']
         if technologies:
             summary_text += f" | Detected technologies: {', '.join(technologies)}."
+        company.description = summary_text
     else:
         # Nothing new was found, so keep an earlier summary if there is one.
         summary_text = company.description or result['summary']
@@ -56,7 +52,6 @@ def research_company(
     if not effective_website and not result['sources_used']:
         fetch_note = 'No valid http/https website URL provided.'
 
-    company.description = summary_text
     company.save()
 
     skill_comparison = {'matching_skills': [], 'missing_skills': []}

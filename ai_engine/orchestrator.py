@@ -37,7 +37,8 @@ class CareerPilotOrchestrator:
             return cached
 
         result = fn()
-        self._stage_cache[key] = result
+        if result['status'] != 'failed':
+            self._stage_cache[key] = result
         output = dict(result)
         output['cached'] = False
         return output
@@ -81,32 +82,46 @@ class CareerPilotOrchestrator:
             stages['discovery'] = discovery_result
 
             merged_profile = {
+                **{
+                    key: profile_result[key]
+                    for key in (
+                        'name', 'email', 'phone', 'skills', 'education', 'experience', 'projects'
+                    )
+                },
+                # What the user entered is more reliable than what was read from the resume.
                 **(candidate_meta or {}),
-                'skills': profile_result['skills'],
                 'preferred_location': preferred_location,
+                'resume_text': resume_text,
             }
 
             if company_info and company_info.get('name'):
                 research_result = self._run_stage(
                     'research',
-                    company_info,
+                    {'company': company_info, 'profile': merged_profile},
                     lambda: self.research_agent.run(
                         company_name=company_info['name'],
                         website=company_info.get('website', ''),
                         opportunity_role=company_info.get('role', ''),
+                        candidate_profile=merged_profile,
+                        required_skills=company_info.get('required_skills'),
                     ),
                 )
                 stages['research'] = research_result
 
+                outreach_company = {
+                    **company_info,
+                    'description': research_result['summary'],
+                    'required_skills': research_result['research']['required_skills'],
+                }
                 outreach_result = self._run_stage(
                     'outreach',
                     {
                         'profile': merged_profile,
-                        'company': company_info,
+                        'company': outreach_company,
                     },
                     lambda: self.outreach_agent.run(
                         candidate_profile=merged_profile,
-                        company_info=company_info,
+                        company_info=outreach_company,
                         opportunity_role=company_info.get('role', ''),
                     ),
                 )

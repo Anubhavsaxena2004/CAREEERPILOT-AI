@@ -85,6 +85,12 @@ class CompanyResearchAPITests(APITestCase):
         self.assertEqual(company.description, 'Earlier summary.')
         self.assertEqual(AgentExecution.objects.get().status, AgentExecution.Status.FAILED)
 
+    def test_finding_nothing_is_reported_but_not_saved_as_a_summary(self):
+        res = self.client.post(reverse('company-research'), {'company_name': 'Unknown Co'}, format='json')
+
+        self.assertIn('Limited public information', res.data['research_summary'])
+        self.assertEqual(Company.objects.get(name='Unknown Co').description, '')
+
     def test_research_requires_company_identifier(self):
         url = reverse('company-research')
         res = self.client.post(url, {}, format='json')

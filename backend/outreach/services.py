@@ -4,6 +4,7 @@ import sys
 from pathlib import Path
 
 from agents.models import AgentExecution
+from candidates.services import candidate_for_agents
 from workflows.models import WorkflowHistory
 
 from .models import EmailDraft
@@ -15,64 +16,26 @@ if str(PROJECT_ROOT) not in sys.path:
 from ai_engine.agents.outreach_agent import OutreachAgent  # noqa: E402
 
 
-def _format_project_highlight(projects: list) -> str:
-    if not projects:
-        return ''
-    first = projects[0]
-    if isinstance(first, dict):
-        name = first.get('name') or first.get('title') or 'a recent technical project'
-        summary = first.get('summary') or first.get('description') or ''
-        return f'{name} ({summary})' if summary else str(name)
-    return str(first)
-
-
 def generate_email_draft(user, profile, company, opportunity=None) -> EmailDraft:
     """Generate a personalized cold email draft and save it for user approval."""
-    role_label = opportunity.role if opportunity else 'an engineering internship or junior role'
-    candidate_skills = [str(s) for s in (profile.skills or []) if str(s).strip()]
-
-    # Validate base contract via OutreachAgent
-    agent = OutreachAgent()
-    base_draft = agent.run(
-        candidate_profile={'name': user.name, 'skills': candidate_skills},
-        company_info={'name': company.name, 'description': company.description},
-        opportunity_role=role_label,
+    result = OutreachAgent().run(
+        candidate_profile=candidate_for_agents(user, profile),
+        company_info={
+            'name': company.name,
+            'website': company.website,
+            'description': company.description,
+            'required_skills': opportunity.requirements if opportunity else [],
+        },
+        opportunity_role=opportunity.role if opportunity else 'an engineering internship or junior role',
     )
-
-    project_highlight = _format_project_highlight(profile.projects or [])
-    skills_phrase = ', '.join(candidate_skills[:6]) if candidate_skills else 'software development'
-
-    lines = [
-        f'Hi {company.name} Team,',
-        '',
-        f'My name is {user.name}, and I am excited to reach out regarding {role_label} at {company.name}.',
-    ]
-    if company.description:
-        lines.append(
-            f'I have been following your work ({company.description[:180].rstrip(".")}) and would love to contribute.'
-        )
-    lines.append(f'My core technical skills include {skills_phrase}.')
-    if project_highlight:
-        lines.append(f'Recently, I built {project_highlight}, which strengthened my hands-on engineering experience.')
-    lines.extend(
-        [
-            '',
-            'I would appreciate the chance to connect or share my resume. Thank you for your time!',
-            '',
-            'Best regards,',
-            user.name,
-        ]
-    )
-
-    subject = base_draft['subject']
-    body = '\n'.join(lines)
 
     draft, _ = EmailDraft.objects.update_or_create(
         user=user,
         company=company,
-        subject=subject,
+        subject=result['subject'],
         defaults={
-            'body': body,
+            'body': result['body'],
+            'contacts': result['contacts'],
             'status': EmailDraft.Status.PENDING_APPROVAL,
         },
     )
@@ -81,7 +44,12 @@ def generate_email_draft(user, profile, company, opportunity=None) -> EmailDraft
         user=user,
         agent_name='outreach_agent',
         input_data={'company_id': company.id, 'opportunity_id': opportunity.id if opportunity else None},
-        output_data={'draft_id': draft.id, 'status': draft.status},
+        output_data={
+            'draft_id': draft.id,
+            'status': draft.status,
+            'generation_method': result['generation_method'],
+            'errors': result['errors'],
+        },
         status=AgentExecution.Status.COMPLETED,
     )
     WorkflowHistory.objects.create(
