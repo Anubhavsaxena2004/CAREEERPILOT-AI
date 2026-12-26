@@ -1,5 +1,5 @@
-"""Prompt templates package for CareerPilot AI.
+"""Prompt templates for CareerPilot AI.
 
-TODO: Add versioned prompt templates for profile extraction, company research,
-and personalized cold-email generation when LLM services are integrated.
+The profile and research prompts live next to the code that sends them, in
+ai_engine/services.
 """

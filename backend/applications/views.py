@@ -10,6 +10,7 @@ from rest_framework.views import APIView
 
 from agents.models import AgentExecution
 from candidates.models import CandidateProfile
+from candidates.services import candidate_for_agents
 from opportunities.models import Opportunity
 from workflows.models import WorkflowHistory
 
@@ -43,14 +44,14 @@ class ApplicationAutofillView(APIView):
         profile, _ = CandidateProfile.objects.get_or_create(user=request.user)
 
         target_url = opportunity.application_url or 'https://example.com/apply'
+        # The agent looks for a phone number and profile links on the newest resume.
+        resume = request.user.resumes.exclude(extracted_text='').first()
         agent = ApplicationAgent()
         mapping_result = agent.run(
             application_url=target_url,
             candidate_profile={
-                'name': request.user.name,
-                'email': request.user.email,
-                'skills': profile.skills,
-                'preferred_location': profile.preferred_location,
+                **candidate_for_agents(request.user, profile),
+                'resume_text': resume.extracted_text if resume else '',
             },
         )
 

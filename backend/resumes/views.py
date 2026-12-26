@@ -4,13 +4,15 @@ from rest_framework.permissions import IsAuthenticated
 from rest_framework.response import Response
 from rest_framework.views import APIView
 
+from candidates.services import fill_profile_from_resume
+
 from .models import Resume
 from .serializers import ResumeSerializer, ResumeUploadSerializer
 from .services import ResumeExtractionError, compute_file_hash, extract_pdf_text
 
 
 class ResumeUploadView(APIView):
-    """Upload a PDF resume, store it in media storage, and extract text via PyMuPDF."""
+    """Upload a PDF resume, extract its text, and fill empty profile fields from it."""
 
     permission_classes = [IsAuthenticated]
     parser_classes = [MultiPartParser, FormParser]
@@ -32,6 +34,9 @@ class ResumeUploadView(APIView):
         if existing and existing.extracted_text:
             data = ResumeSerializer(existing).data
             data['reused'] = True
+            data['profile_fields_filled'] = fill_profile_from_resume(
+                request.user, existing.extracted_text
+            )
             return Response(data, status=status.HTTP_200_OK)
 
         try:
@@ -47,4 +52,5 @@ class ResumeUploadView(APIView):
         )
         data = ResumeSerializer(resume).data
         data['reused'] = False
+        data['profile_fields_filled'] = fill_profile_from_resume(request.user, extracted_text)
         return Response(data, status=status.HTTP_201_CREATED)

@@ -23,6 +23,8 @@ class EmailDraft(models.Model):
     )
     subject = models.CharField(max_length=255)
     body = models.TextField()
+    # People the email could go to, suggested by the outreach agent.
+    contacts = models.JSONField(default=list, blank=True)
     status = models.CharField(
         max_length=32,
         choices=Status.choices,

@@ -3,6 +3,7 @@ from rest_framework import serializers
 from companies.models import Company
 
 from .models import MatchResult, Opportunity
+from .services import LIVE_SOURCES
 
 
 class CompanySummarySerializer(serializers.ModelSerializer):
@@ -45,7 +46,7 @@ class OpportunitySearchSerializer(serializers.Serializer):
     )
     location = serializers.CharField(required=False, allow_blank=True, default='')
     sources = serializers.ListField(
-        child=serializers.ChoiceField(choices=['remotive', 'arbeitnow', 'sample']),
+        child=serializers.ChoiceField(choices=[*LIVE_SOURCES, 'sample']),
         required=False,
     )
     limit = serializers.IntegerField(required=False, min_value=1, max_value=25, default=10)

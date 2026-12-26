@@ -127,9 +127,19 @@ export default function EmailDraftApprovalPage() {
             return (
               <Card key={draft.id} className="p-6 space-y-4">
                 <div className="flex flex-wrap items-center justify-between gap-2">
-                  <span className="text-sm font-semibold text-slate-900">
-                    To: {draft.company_name}
-                  </span>
+                  <div>
+                    <span className="text-sm font-semibold text-slate-900">
+                      To: {draft.company_name}
+                    </span>
+                    {draft.contacts?.length > 0 && (
+                      <p className="text-xs text-slate-500 mt-0.5">
+                        Suggested contacts:{' '}
+                        {draft.contacts
+                          .map((c) => [c.name, c.position, c.email].filter(Boolean).join(', '))
+                          .join('; ')}
+                      </p>
+                    )}
+                  </div>
                   <Badge
                     tone={
                       draft.status === 'approved'

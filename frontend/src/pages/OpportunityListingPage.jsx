@@ -52,8 +52,14 @@ export default function OpportunityListingPage() {
         location: locationFilter,
         limit: 10,
       });
-      setMessage(`Discovered and stored ${data.count} opportunity record(s) from "${source}".`);
-      await fetchList({ q: query, location: locationFilter });
+      const problem = data.provider_errors?.[source];
+      if (data.count > 0 || !problem) {
+        setMessage(`Discovered and stored ${data.count} opportunity record(s) from "${source}".`);
+      }
+      // The provider already applied the location and may word it differently, for example
+      // "Bangalore, Karnataka" for India. Filtering by it again would hide what was just found.
+      await fetchList({ q: query });
+      if (problem) setError(`${source}: ${problem}`);
     } catch (err) {
       setError(extractErrorMessage(err, 'Opportunity search failed.'));
     } finally {
@@ -95,6 +101,9 @@ export default function OpportunityListingPage() {
             className="rounded-lg border border-slate-300 px-3 py-2 text-sm bg-white focus:border-indigo-500 focus:outline-none"
           >
             <option value="sample">Sample Provider (Offline)</option>
+            <option value="adzuna">Adzuna (Live)</option>
+            <option value="jooble">Jooble (Live)</option>
+            <option value="greenhouse">Greenhouse (Live)</option>
             <option value="remotive">Remotive (Live)</option>
             <option value="arbeitnow">Arbeitnow (Live)</option>
           </select>

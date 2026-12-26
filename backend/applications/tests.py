@@ -1,3 +1,5 @@
+from unittest.mock import patch
+
 from django.contrib.auth import get_user_model
 from django.urls import reverse
 from rest_framework import status
@@ -7,6 +9,7 @@ from applications.models import Application
 from candidates.models import CandidateProfile
 from companies.models import Company
 from opportunities.models import Opportunity
+from resumes.models import Resume
 
 User = get_user_model()
 
@@ -48,6 +51,31 @@ class ApplicationAPITests(APITestCase):
         self.assertEqual(res2.status_code, status.HTTP_200_OK)
         self.assertFalse(res2.data['created'])
         self.assertEqual(Application.objects.filter(user=self.user_a).count(), 1)
+
+    @patch('ai_engine.agents.application_agent.fetch_job')
+    def test_autofill_reads_the_employers_form(self, mock_fetch):
+        mock_fetch.return_value = {
+            'title': 'Backend Intern',
+            'questions': [
+                {'label': 'Phone', 'required': True, 'fields': [{'name': 'phone', 'type': 'input_text'}]},
+                {'label': 'Why Acme?', 'required': True, 'fields': [{'name': 'question_1', 'type': 'textarea'}]},
+            ],
+        }
+        self.opportunity.application_url = 'https://boards.greenhouse.io/acme/jobs/42'
+        self.opportunity.save()
+        Resume.objects.create(user=self.user_a, extracted_text='User A\n2021 - 2025\n+91 98765 43210')
+        self.client.force_authenticate(user=self.user_a)
+
+        res = self.client.post(
+            reverse('application-autofill'), {'opportunity_id': self.opportunity.id}, format='json'
+        )
+
+        autofill = res.data['autofill']
+        self.assertEqual(autofill['form_fields'][0]['value'], '+91 98765 43210')
+        self.assertEqual(autofill['missing_required'], ['Why Acme?'])
+        # Reading the form must never count as applying.
+        self.assertEqual(res.data['application']['status'], Application.Status.READY_FOR_REVIEW)
+        self.assertIsNone(res.data['application']['applied_date'])
 
     def test_user_isolation_on_applications_and_status_updates(self):
         app_a = Application.objects.create(
