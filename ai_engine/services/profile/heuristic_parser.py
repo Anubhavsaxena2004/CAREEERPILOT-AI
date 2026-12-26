@@ -4,7 +4,7 @@ from ai_engine.schemas.profile import ExtractedCandidateProfile
 from ai_engine.services.discovery.filter import COMMON_TECH_SKILLS
 
 EMAIL_RE = re.compile(r"\b[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}\b")
-PHONE_RE = re.compile(r"(?:\+?\d[\d\s().-]{7,}\d)")
+PHONE_RE = re.compile(r"\(?\+?\d[\d\s().-]{7,}\d")
 URL_RE = re.compile(r"https?://\S+|www\.\S+", re.IGNORECASE)
 
 EXTRA_SKILL_CANONICAL = {
@@ -115,6 +115,15 @@ def _extract_name(header_lines: list[str], email: str) -> str:
     return ""
 
 
+def _extract_phone(text: str) -> str:
+    """Return the first number with as many digits as a phone, so "2021 - 2025" is skipped."""
+    for line in text.splitlines():
+        for match in PHONE_RE.finditer(line):
+            if 10 <= sum(char.isdigit() for char in match.group()) <= 15:
+                return match.group().strip()
+    return ""
+
+
 def _extract_skills(text: str, skill_lines: list[str]) -> list[str]:
     found: list[str] = []
     seen: set[str] = set()
@@ -175,9 +184,8 @@ def heuristic_extract_profile(text: str) -> ExtractedCandidateProfile:
     """Deterministically extract structured candidate profile fields from resume text."""
     sections = _split_sections(text)
     email_match = EMAIL_RE.search(text)
-    phone_match = PHONE_RE.search(text)
     email = email_match.group(0) if email_match else ""
-    phone = phone_match.group(0).strip() if phone_match else ""
+    phone = _extract_phone(text)
 
     name = _extract_name(sections.get("header", []), email)
     skills = _extract_skills(text, sections.get("skills", []))
