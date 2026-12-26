@@ -95,6 +95,9 @@ export default function OpportunityListingPage() {
             className="rounded-lg border border-slate-300 px-3 py-2 text-sm bg-white focus:border-indigo-500 focus:outline-none"
           >
             <option value="sample">Sample Provider (Offline)</option>
+            <option value="adzuna">Adzuna (Live)</option>
+            <option value="jooble">Jooble (Live)</option>
+            <option value="greenhouse">Greenhouse (Live)</option>
             <option value="remotive">Remotive (Live)</option>
             <option value="arbeitnow">Arbeitnow (Live)</option>
           </select>

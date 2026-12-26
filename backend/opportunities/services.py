@@ -17,6 +17,13 @@ if str(PROJECT_ROOT) not in sys.path:
 
 from ai_engine.agents.discovery_agent import DiscoveryAgent  # noqa: E402
 
+LIVE_SOURCES = [*DiscoveryAgent.SOURCE_NAMES, 'remotive', 'arbeitnow']
+
+
+def _matches_location(item: dict, location: str) -> bool:
+    item_location = (item.get('location') or 'Remote').lower()
+    return not location or location.lower() in item_location or 'remote' in item_location
+
 
 def discover_and_store_opportunities(
     user,
@@ -28,25 +35,36 @@ def discover_and_store_opportunities(
 ) -> dict:
     """Query configured providers, deduplicate, and store valid opportunities in SQLite."""
     agent = DiscoveryAgent()
-    agent_plan = agent.run(
-        preferred_roles=preferred_roles,
-        skills=skills,
-        location=location,
-    )
-    query_params = agent_plan['query_params']
-    selected_sources = sources or ['remotive', 'arbeitnow']
+    query_params = agent.plan(preferred_roles, skills, location)
+    selected_sources = sources or LIVE_SOURCES
 
     raw_items: list[dict] = []
     provider_errors: dict[str, str] = {}
 
+    agent_sources = [name for name in selected_sources if name in agent.SOURCE_NAMES]
+    if agent_sources:
+        # The agent has already applied the location, and its providers word it differently
+        # (Jooble says "work from home"), so its results skip _matches_location.
+        agent_result = agent.run(
+            preferred_roles=preferred_roles,
+            skills=skills,
+            location=location,
+            sources=agent_sources,
+            max_results=limit,
+        )
+        raw_items.extend(agent_result['opportunities'])
+        provider_errors.update(agent_result['provider_errors'])
+
     for source_name in selected_sources:
+        if source_name in agent_sources:
+            continue
         fetcher = PROVIDER_REGISTRY.get(source_name)
         if not fetcher:
             provider_errors[source_name] = f'Unsupported provider: {source_name}'
             continue
         try:
             fetched = fetcher(query_params['roles'], query_params['skills'], limit=limit)
-            raw_items.extend(fetched)
+            raw_items.extend(item for item in fetched if _matches_location(item, location))
         except Exception as exc:
             provider_errors[source_name] = str(exc)
 
@@ -64,9 +82,6 @@ def discover_and_store_opportunities(
         if dedup_key in seen_keys:
             continue
         seen_keys.add(dedup_key)
-
-        if location and location.lower() not in item_location.lower() and 'remote' not in item_location.lower():
-            continue
 
         company, _ = Company.objects.get_or_create(
             name=company_name,

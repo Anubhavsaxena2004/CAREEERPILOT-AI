@@ -51,6 +51,7 @@ class CompanyResearchView(APIView):
                 'headings': result['headings'],
                 'fetch_note': result['fetch_note'],
                 'skill_comparison': result['skill_comparison'],
+                'research': result['research'],
             },
             status=status.HTTP_200_OK,
         )

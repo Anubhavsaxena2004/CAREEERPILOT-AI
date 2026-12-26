@@ -91,3 +91,41 @@ class OpportunitiesAndMatchingAPITests(APITestCase):
         self.assertEqual(sorted(match_data['missing_skills']), ['kubernetes', 'react'])
         self.assertIn('2 of 4', match_data['explanation'])
         self.assertEqual(MatchResult.objects.count(), 1)
+
+    @patch('opportunities.services.DiscoveryAgent.run')
+    def test_discovery_agent_results_are_stored_with_provider_errors(self, mock_run):
+        mock_run.return_value = {
+            'opportunities': [
+                {
+                    'company_name': 'Agent Corp',
+                    'company_website': '',
+                    'role': 'Python Intern',
+                    'description': 'Build Django APIs.',
+                    'location': 'work from home',
+                    'requirements': ['django', 'python'],
+                    'application_url': 'https://agentcorp.example.com/jobs/1',
+                    'source': 'jooble',
+                    'is_sample': False,
+                }
+            ],
+            'provider_errors': {'adzuna': 'Not configured. Add its API key to .env.'},
+        }
+
+        res = self.client.post(
+            reverse('opportunities-search'),
+            {'sources': ['adzuna', 'jooble'], 'location': 'Remote / India', 'limit': 5},
+            format='json',
+        )
+
+        self.assertEqual(res.status_code, status.HTTP_200_OK)
+        self.assertEqual(mock_run.call_args.kwargs['sources'], ['adzuna', 'jooble'])
+        self.assertEqual(mock_run.call_args.kwargs['max_results'], 5)
+        self.assertEqual(res.data['provider_errors'], mock_run.return_value['provider_errors'])
+        self.assertEqual(res.data['count'], 1)
+        stored = Opportunity.objects.get(source='jooble')
+        self.assertEqual((stored.role, stored.company.name), ('Python Intern', 'Agent Corp'))
+
+    @patch('opportunities.services.DiscoveryAgent.run')
+    def test_discovery_agent_is_not_called_for_other_sources(self, mock_run):
+        self.client.post(reverse('opportunities-search'), {'sources': ['sample']}, format='json')
+        mock_run.assert_not_called()

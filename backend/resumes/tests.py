@@ -1,4 +1,5 @@
 import tempfile
+from unittest.mock import patch
 
 import pymupdf
 from django.contrib.auth import get_user_model
@@ -8,6 +9,8 @@ from django.urls import reverse
 from rest_framework import status
 from rest_framework.test import APITestCase
 
+from agents.models import AgentExecution
+from candidates.models import CandidateProfile
 from resumes.models import Resume
 
 User = get_user_model()
@@ -27,6 +30,9 @@ class ResumeUploadAPITests(APITestCase):
     """Test PDF resume upload, PyMuPDF extraction, deduplication, and validation."""
 
     def setUp(self):
+        keys = patch.dict('os.environ', {'GEMINI_API_KEY': '', 'OPENAI_API_KEY': ''})
+        keys.start()
+        self.addCleanup(keys.stop)
         self.user = User.objects.create_user(
             email='resume.user@example.com',
             name='Resume User',
@@ -79,3 +85,29 @@ class ResumeUploadAPITests(APITestCase):
             self.client.post(self.url, {'file': blank_pdf}, format='multipart').status_code,
             status.HTTP_400_BAD_REQUEST,
         )
+
+    def _upload(self, text):
+        with tempfile.TemporaryDirectory() as tmp_media, override_settings(MEDIA_ROOT=tmp_media):
+            pdf_file = SimpleUploadedFile('resume.pdf', _make_pdf_bytes(text), content_type='application/pdf')
+            return self.client.post(self.url, {'file': pdf_file}, format='multipart')
+
+    def test_upload_fills_empty_profile_fields(self):
+        self.client.force_authenticate(user=self.user)
+        response = self._upload('Alex Student\nSkills\nPython, Django\nProjects\nQueue App\nJan 2026')
+
+        self.assertEqual(response.data['profile_fields_filled'], ['skills', 'preferred_roles'])
+        profile = CandidateProfile.objects.get(user=self.user)
+        self.assertEqual(profile.skills, ['Django', 'Python'])
+        self.assertEqual(profile.preferred_roles, ['Backend Engineer'])
+        # One item per resume line is too rough to store as project cards.
+        self.assertEqual(profile.projects, [])
+        self.assertEqual(AgentExecution.objects.get().agent_name, 'profile_agent')
+
+    def test_upload_never_overwrites_what_the_user_entered(self):
+        CandidateProfile.objects.create(user=self.user, skills=['Rust'], preferred_roles=['SRE'])
+        self.client.force_authenticate(user=self.user)
+        response = self._upload('Alex Student\nSkills\nPython, Django')
+
+        self.assertEqual(response.data['profile_fields_filled'], [])
+        profile = CandidateProfile.objects.get(user=self.user)
+        self.assertEqual((profile.skills, profile.preferred_roles), (['Rust'], ['SRE']))
