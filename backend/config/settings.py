@@ -14,6 +14,8 @@ import os
 from datetime import timedelta
 from pathlib import Path
 
+import dj_database_url
+from django.core.exceptions import ImproperlyConfigured
 from dotenv import load_dotenv
 
 # Build paths inside the project like this: BASE_DIR / 'subdir'.
@@ -21,6 +23,9 @@ BASE_DIR = Path(__file__).resolve().parent.parent
 
 # Load environment variables from project root .env if present
 load_dotenv(BASE_DIR.parent / '.env')
+
+# Vercel sets VERCEL=1 while building and running a deployment.
+ON_VERCEL = os.getenv('VERCEL') == '1'
 
 
 # Quick-start development settings - unsuitable for production
@@ -33,13 +38,29 @@ SECRET_KEY = os.getenv(
 )
 
 # SECURITY WARNING: don't run with debug turned on in production!
-DEBUG = os.getenv('DJANGO_DEBUG', 'True').lower() in ('true', '1', 'yes')
+DEBUG = os.getenv('DJANGO_DEBUG', str(not ON_VERCEL)).lower() in ('true', '1', 'yes')
+
+if ON_VERCEL and not os.getenv('DJANGO_SECRET_KEY'):
+    raise ImproperlyConfigured('Set DJANGO_SECRET_KEY in the Vercel project.')
 
 ALLOWED_HOSTS = [
     host.strip()
     for host in os.getenv('DJANGO_ALLOWED_HOSTS', 'localhost,127.0.0.1').split(',')
     if host.strip()
 ]
+
+if ON_VERCEL:
+    # The addresses Vercel gives this deployment, without the scheme.
+    VERCEL_HOSTS = [
+        os.environ[name]
+        for name in ('VERCEL_URL', 'VERCEL_BRANCH_URL', 'VERCEL_PROJECT_PRODUCTION_URL')
+        if os.getenv(name)
+    ]
+    ALLOWED_HOSTS += VERCEL_HOSTS
+    CSRF_TRUSTED_ORIGINS = [f'https://{host}' for host in VERCEL_HOSTS]
+    SECURE_PROXY_SSL_HEADER = ('HTTP_X_FORWARDED_PROTO', 'https')
+    SESSION_COOKIE_SECURE = True
+    CSRF_COOKIE_SECURE = True
 
 
 # Application definition
@@ -102,11 +123,14 @@ WSGI_APPLICATION = 'config.wsgi.application'
 # Database
 # https://docs.djangoproject.com/en/5.2/ref/settings/#databases
 
+# SQLite locally; the database in DATABASE_URL when it is set.
+if ON_VERCEL and not os.getenv('DATABASE_URL'):
+    raise ImproperlyConfigured(
+        'Set DATABASE_URL in the Vercel project: files written there, including SQLite, are lost.'
+    )
+
 DATABASES = {
-    'default': {
-        'ENGINE': 'django.db.backends.sqlite3',
-        'NAME': BASE_DIR / 'db.sqlite3',
-    }
+    'default': dj_database_url.config(default=f"sqlite:///{(BASE_DIR / 'db.sqlite3').as_posix()}")
 }
 
 
@@ -149,6 +173,9 @@ STATIC_ROOT = BASE_DIR / 'staticfiles'
 
 MEDIA_URL = '/media/'
 MEDIA_ROOT = BASE_DIR / 'media'
+
+# Vercel has no permanent disk, so only the text extracted from a resume is kept there.
+STORE_RESUME_FILES = not ON_VERCEL
 
 # Default primary key field type
 # https://docs.djangoproject.com/en/5.2/ref/settings/#default-auto-field

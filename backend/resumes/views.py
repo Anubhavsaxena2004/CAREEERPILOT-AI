@@ -1,3 +1,4 @@
+from django.conf import settings
 from rest_framework import status
 from rest_framework.parsers import FormParser, MultiPartParser
 from rest_framework.permissions import IsAuthenticated
@@ -46,7 +47,7 @@ class ResumeUploadView(APIView):
 
         resume = Resume.objects.create(
             user=request.user,
-            file=uploaded_file,
+            file=uploaded_file if settings.STORE_RESUME_FILES else '',
             file_hash=file_hash,
             extracted_text=extracted_text,
         )
