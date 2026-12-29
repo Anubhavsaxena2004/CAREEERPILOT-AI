@@ -66,15 +66,25 @@ apiClient.interceptors.response.use(
 export function extractErrorMessage(err, fallback = 'An unexpected error occurred.') {
   const data = err?.response?.data;
   if (!data) return err?.message || fallback;
+  if (typeof data === 'string') {
+    const trimmed = data.trim();
+    if (trimmed.startsWith('<')) {
+      const status = err?.response?.status || 500;
+      return `Server returned an unexpected error (HTTP ${status}). Please check the backend logs.`;
+    }
+    return trimmed.slice(0, 200) || fallback;
+  }
   if (typeof data.detail === 'string') return data.detail;
   if (Array.isArray(data.non_field_errors) && data.non_field_errors[0]) {
     return data.non_field_errors[0];
   }
-  const firstKey = Object.keys(data)[0];
-  if (firstKey) {
-    const val = data[firstKey];
-    if (Array.isArray(val) && val[0]) return `${firstKey}: ${val[0]}`;
-    if (typeof val === 'string') return `${firstKey}: ${val}`;
+  if (typeof data === 'object') {
+    const firstKey = Object.keys(data)[0];
+    if (firstKey) {
+      const val = data[firstKey];
+      if (Array.isArray(val) && val[0]) return `${firstKey}: ${val[0]}`;
+      if (typeof val === 'string') return `${firstKey}: ${val}`;
+    }
   }
   return fallback;
 }

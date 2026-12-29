@@ -29,5 +29,10 @@ describe('CareerPilot AI Frontend', () => {
     expect(
       extractErrorMessage({ response: { data: { email: ['Email already exists.'] } } })
     ).toBe('email: Email already exists.');
+    expect(
+      extractErrorMessage({
+        response: { status: 500, data: '<!DOCTYPE html><html><body>Server Error</body></html>' },
+      })
+    ).toBe('Server returned an unexpected error (HTTP 500). Please check the backend logs.');
   });
 });

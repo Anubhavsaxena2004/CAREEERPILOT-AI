@@ -39,20 +39,44 @@ export default function DashboardPage() {
 
   useEffect(() => {
     let active = true;
-    Promise.all([
+    Promise.allSettled([
       opportunityService.list(),
       outreachService.list(),
       applicationService.list(),
       agentService.logs(),
     ])
-      .then(([opps, outreach, apps, logs]) => {
+      .then(([oppsRes, outreachRes, appsRes, logsRes]) => {
         if (!active) return;
-        setJobsCount(opps.count || 0);
-        setDrafts(outreach.results || []);
-        setApplications(apps.results || []);
-        setAgentLogs(logs.results || []);
+        const errors = [];
+
+        if (oppsRes.status === 'fulfilled') {
+          setJobsCount(oppsRes.value.count || 0);
+        } else {
+          errors.push(`Opportunities: ${extractErrorMessage(oppsRes.reason)}`);
+        }
+
+        if (outreachRes.status === 'fulfilled') {
+          setDrafts(outreachRes.value.results || []);
+        } else {
+          errors.push(`Outreach: ${extractErrorMessage(outreachRes.reason)}`);
+        }
+
+        if (appsRes.status === 'fulfilled') {
+          setApplications(appsRes.value.results || []);
+        } else {
+          errors.push(`Applications: ${extractErrorMessage(appsRes.reason)}`);
+        }
+
+        if (logsRes.status === 'fulfilled') {
+          setAgentLogs(logsRes.value.results || []);
+        } else {
+          errors.push(`Agent Logs: ${extractErrorMessage(logsRes.reason)}`);
+        }
+
+        if (errors.length > 0) {
+          setError(errors.join(' | '));
+        }
       })
-      .catch((err) => active && setError(extractErrorMessage(err, 'Failed to load dashboard.')))
       .finally(() => active && setLoading(false));
     return () => {
       active = false;
