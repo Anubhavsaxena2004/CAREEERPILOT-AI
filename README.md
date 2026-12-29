@@ -29,7 +29,7 @@ Every agent works without API keys. A key switches on the extra provider next to
 | --- | --- | --- |
 | `ProfileAgent` | Turns resume text into a structured profile. Without a key, a built-in parser finds skills and roles only. | `GEMINI_API_KEY` or `OPENAI_API_KEY` |
 | `DiscoveryAgent` | Searches public Greenhouse boards, Adzuna and Jooble, removes duplicates, and ranks jobs by skills. | `ADZUNA_APP_ID` and `ADZUNA_APP_KEY`, `JOOBLE_API_KEY` |
-| `ResearchAgent` | Reads a company's public website and explains how the candidate matches. | `BRAVE_SEARCH_API_KEY` or `TAVILY_API_KEY`, `GEMINI_API_KEY` |
+| `ResearchAgent` | Reads a company's public website and explains how the candidate matches. | `TAVILY_API_KEY`, `GEMINI_API_KEY` |
 | `OutreachAgent` | Drafts an email from the skills and project that fit the role. With a Hunter.io key it also suggests who to contact. It never sends anything. | `GEMINI_API_KEY`, `HUNTER_API_KEY` |
 | `ApplicationAgent` | Reads a job's public form, fills in known facts, and lists what the user must answer. | None |
 

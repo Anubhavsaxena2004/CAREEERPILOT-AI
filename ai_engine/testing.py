@@ -6,7 +6,6 @@ from unittest.mock import patch
 PROVIDER_KEYS = (
     "ADZUNA_APP_ID",
     "ADZUNA_APP_KEY",
-    "BRAVE_SEARCH_API_KEY",
     "GEMINI_API_KEY",
     "HUNTER_API_KEY",
     "JOOBLE_API_KEY",

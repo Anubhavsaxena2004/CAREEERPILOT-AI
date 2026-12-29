@@ -14,7 +14,7 @@ User = get_user_model()
 
 
 FETCH_PAGES = 'ai_engine.agents.research_agent.fetch_company_pages'
-NO_KEYS = {'BRAVE_SEARCH_API_KEY': '', 'TAVILY_API_KEY': '', 'GEMINI_API_KEY': ''}
+NO_KEYS = {'TAVILY_API_KEY': '', 'GEMINI_API_KEY': ''}
 
 
 def _page(html: str, url: str):

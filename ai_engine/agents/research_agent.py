@@ -23,7 +23,6 @@ from ai_engine.services.research.scraper import (
 )
 from ai_engine.services.research.search import (
     BaseSearchProvider,
-    BraveSearchProvider,
     SearchSnippet,
     TavilySearchProvider,
     search_with_fallback,
@@ -52,7 +51,7 @@ async def run_research(
     providers = (
         search_providers
         if search_providers is not None
-        else [BraveSearchProvider(), TavilySearchProvider()]
+        else [TavilySearchProvider()]
     )
     active_synthesizer = synthesizer if synthesizer is not None else GeminiSynthesizer()
     cache = ResearchCache()

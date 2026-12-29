@@ -35,61 +35,6 @@ class BaseSearchProvider(ABC):
         """Search web context for company research."""
 
 
-class BraveSearchProvider(BaseSearchProvider):
-    name = "brave"
-
-    def __init__(self, api_key: str | None = None):
-        raw_key = api_key if api_key is not None else os.getenv("BRAVE_SEARCH_API_KEY", "")
-        self.api_key = raw_key.strip()
-
-    def is_configured(self) -> bool:
-        return bool(self.api_key)
-
-    async def search(
-        self,
-        client: httpx.AsyncClient,
-        query: str,
-        limit: int = 5,
-    ) -> list[SearchSnippet]:
-        response = await client.get(
-            "https://api.search.brave.com/res/v1/web/search",
-            headers={
-                "Accept": "application/json",
-                "X-Subscription-Token": self.api_key,
-            },
-            params={"q": query, "count": min(max(limit, 1), 10)},
-        )
-        response.raise_for_status()
-        payload = response.json()
-        web_section = payload.get("web") if isinstance(payload, dict) else None
-        items = web_section.get("results") if isinstance(web_section, dict) else None
-        if not isinstance(items, list):
-            raise ValueError("Brave Search returned an invalid results payload.")
-
-        results: list[SearchSnippet] = []
-        for item in items:
-            if not isinstance(item, dict):
-                continue
-            url = item.get("url", "")
-            if not isinstance(url, str) or not is_http_url(url):
-                continue
-            title = clean_html(item.get("title", ""))[:180]
-            snippet = clean_html(item.get("description", ""))[:500]
-            if not (title or snippet):
-                continue
-            results.append(
-                SearchSnippet(
-                    source=self.name,
-                    title=title,
-                    url=url,
-                    snippet=snippet,
-                )
-            )
-            if len(results) >= limit:
-                break
-        return results
-
-
 class TavilySearchProvider(BaseSearchProvider):
     name = "tavily"
 

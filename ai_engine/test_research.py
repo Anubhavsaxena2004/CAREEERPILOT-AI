@@ -21,7 +21,6 @@ from ai_engine.services.research.scraper import (
 )
 from ai_engine.services.research.search import (
     BaseSearchProvider,
-    BraveSearchProvider,
     SearchSnippet,
     TavilySearchProvider,
     search_with_fallback,
@@ -243,33 +242,33 @@ class ResearchAnalyzerTests(unittest.TestCase):
 
 class ResearchSearchTests(unittest.TestCase):
     def test_fallback_does_not_call_secondary_when_primary_succeeds(self):
-        brave = StubSearchProvider(
-            "brave",
+        primary = StubSearchProvider(
+            "primary",
             snippets=[
                 SearchSnippet(
-                    source="brave",
+                    source="primary",
                     title="ABC Tech",
                     url="https://abc-tech.example",
                     snippet="Uses Python and React.",
                 )
             ],
         )
-        tavily = StubSearchProvider("tavily", snippets=[])
+        secondary = StubSearchProvider("secondary", snippets=[])
 
         async def run():
             transport = httpx.MockTransport(lambda req: httpx.Response(200))
             async with httpx.AsyncClient(transport=transport) as client:
-                return await search_with_fallback(client, [brave, tavily], "ABC Tech")
+                return await search_with_fallback(client, [primary, secondary], "ABC Tech")
 
         snippets, used, failures = asyncio.run(run())
-        self.assertEqual(used, "brave")
+        self.assertEqual(used, "primary")
         self.assertEqual(len(snippets), 1)
         self.assertEqual(failures, [])
-        self.assertEqual(brave.calls, 1)
-        self.assertEqual(tavily.calls, 0)
+        self.assertEqual(primary.calls, 1)
+        self.assertEqual(secondary.calls, 0)
 
-    def test_fallback_calls_tavily_when_brave_fails(self):
-        brave = StubSearchProvider("brave", error=httpx.ConnectError("boom"))
+    def test_fallback_calls_tavily_when_primary_fails(self):
+        primary = StubSearchProvider("primary", error=httpx.ConnectError("boom"))
         tavily = StubSearchProvider(
             "tavily",
             snippets=[
@@ -285,32 +284,17 @@ class ResearchSearchTests(unittest.TestCase):
         async def run():
             transport = httpx.MockTransport(lambda req: httpx.Response(200))
             async with httpx.AsyncClient(transport=transport) as client:
-                return await search_with_fallback(client, [brave, tavily], "ABC Tech")
+                return await search_with_fallback(client, [primary, tavily], "ABC Tech")
 
         snippets, used, failures = asyncio.run(run())
         self.assertEqual(used, "tavily")
         self.assertEqual(len(snippets), 1)
         self.assertEqual(len(failures), 1)
-        self.assertEqual(failures[0][0], "brave")
+        self.assertEqual(failures[0][0], "primary")
         self.assertEqual(tavily.calls, 1)
 
-    def test_brave_and_tavily_adapters_parse_responses(self):
+    def test_tavily_adapter_parses_response(self):
         def handler(request):
-            if "api.search.brave.com" in str(request.url):
-                return httpx.Response(
-                    200,
-                    json={
-                        "web": {
-                            "results": [
-                                {
-                                    "title": "<b>ABC</b> Engineering",
-                                    "url": "https://abc-tech.example/eng",
-                                    "description": "Python and React stack.",
-                                }
-                            ]
-                        }
-                    },
-                )
             return httpx.Response(
                 200,
                 json={
@@ -327,12 +311,10 @@ class ResearchSearchTests(unittest.TestCase):
         async def run():
             transport = httpx.MockTransport(handler)
             async with httpx.AsyncClient(transport=transport) as client:
-                brave_items = await BraveSearchProvider(api_key="test-key").search(client, "ABC")
-                tavily_items = await TavilySearchProvider(api_key="test-key").search(client, "ABC")
-                return brave_items, tavily_items
+                return await TavilySearchProvider(api_key="test-key").search(client, "ABC")
 
-        brave_items, tavily_items = asyncio.run(run())
-        self.assertEqual(brave_items[0].title, "ABC Engineering")
+        tavily_items = asyncio.run(run())
+        self.assertEqual(tavily_items[0].title, "ABC Platform")
         self.assertEqual(tavily_items[0].snippet, "Django microservices.")
 
 
