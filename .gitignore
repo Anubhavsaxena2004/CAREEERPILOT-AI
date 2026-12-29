@@ -35,9 +35,11 @@ backend/media/
 backend/staticfiles/
 
 # Environment variables
-.env
-.env.local
-.env.*.local
+*.env
+.env*
+frontend/.env*
+!.env.example
+!frontend/.env.example
 
 # Node / Frontend
 frontend/node_modules/
