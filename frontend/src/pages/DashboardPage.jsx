@@ -241,7 +241,23 @@ export default function DashboardPage() {
 
   const approvalQueue = [...pendingOutreach, ...pendingAutofill];
   const topApprovals = approvalQueue.slice(0, 3);
-  const topMatches = matches.slice(0, 3);
+
+  const isScoreAvailable = (m) =>
+    m?.score_available !== false &&
+    ((m?.matching_skills?.length || 0) > 0 ||
+      (m?.missing_skills?.length || 0) > 0 ||
+      Number(m?.score) > 0);
+
+  const dedupedMatches = [];
+  const seenOppIds = new Set();
+  for (const m of matches) {
+    const oppId = m?.opportunity?.id;
+    if (oppId && seenOppIds.has(oppId)) continue;
+    if (oppId) seenOppIds.add(oppId);
+    dedupedMatches.push(m);
+  }
+  const scoredMatches = dedupedMatches.filter(isScoreAvailable);
+  const topMatches = (scoredMatches.length > 0 ? scoredMatches : dedupedMatches).slice(0, 3);
 
   const pipelineStages = [
     {
@@ -456,27 +472,29 @@ export default function DashboardPage() {
                     ...(match.matching_skills || []).slice(0, 2),
                   ].filter(Boolean);
 
+                  const scoreReady = isScoreAvailable(match);
+
                   return (
                     <Link
                       key={match.id}
                       to={`/opportunities/${opp.id}?tab=match`}
-                      className="group featured-gradient-card rounded-[16px] p-5 text-white border border-[#262626] flex flex-col justify-between gap-4 hover:-translate-y-0.5 transition-transform focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#080808] focus-visible:ring-offset-2"
+                      className="group featured-gradient-card rounded-[16px] p-5 text-white border border-[#262626] flex flex-col justify-between gap-4 h-full min-w-0 hover:-translate-y-0.5 transition-transform focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#080808] focus-visible:ring-offset-2"
                     >
-                      <div className="space-y-3">
-                        <div className="flex items-start justify-between gap-3">
-                          <div className="flex items-center gap-3 min-w-0">
+                      <div className="space-y-3 min-w-0">
+                        <div className="flex flex-wrap items-start justify-between gap-2.5">
+                          <div className="flex items-center gap-3 min-w-0 flex-1">
                             <div className="w-10 h-10 rounded-[12px] bg-[#B4F87C] text-[#080808] font-bold text-base flex items-center justify-center shrink-0">
                               {companyInitial}
                             </div>
-                            <div className="min-w-0">
+                            <div className="min-w-0 flex-1">
                               <h3 className="text-base font-bold text-white truncate">
                                 {opp.role}
                               </h3>
                               <p className="text-xs text-[#B0B0B0] truncate">{companyName}</p>
                             </div>
                           </div>
-                          <span className="px-2.5 py-1 rounded-full text-xs font-bold bg-[#B4F87C] text-[#080808] shrink-0">
-                            {match.score}% Match
+                          <span className="px-2.5 py-1 rounded-full text-xs font-bold bg-[#B4F87C] text-[#080808] shrink-0 max-w-full">
+                            {scoreReady ? `${match.score}% Match` : 'Match score unavailable'}
                           </span>
                         </div>
 
@@ -493,17 +511,17 @@ export default function DashboardPage() {
                           </div>
                         )}
 
-                        <p className="text-xs text-[#B0B0B0] line-clamp-2 leading-relaxed">
+                        <p className="text-xs text-[#B0B0B0] line-clamp-2 leading-relaxed break-words">
                           {match.explanation}
                         </p>
                       </div>
 
-                      <div className="flex items-center justify-between text-xs text-[#B0B0B0] pt-2 border-t border-white/15">
-                        <span className="inline-flex items-center gap-1 truncate">
+                      <div className="flex items-center justify-between gap-2 text-xs text-[#B0B0B0] pt-2 border-t border-white/15 min-w-0">
+                        <span className="inline-flex items-center gap-1 min-w-0 flex-1">
                           <MapPin className="w-3.5 h-3.5 text-[#B4F87C] shrink-0" aria-hidden="true" />
                           <span className="truncate">{opp.location || 'Remote'}</span>
                         </span>
-                        <span className="font-semibold text-[#B4F87C] inline-flex items-center gap-1 group-hover:translate-x-0.5 transition-transform">
+                        <span className="font-semibold text-[#B4F87C] inline-flex items-center gap-1 shrink-0 group-hover:translate-x-0.5 transition-transform">
                           View <ArrowRight className="w-3.5 h-3.5" aria-hidden="true" />
                         </span>
                       </div>

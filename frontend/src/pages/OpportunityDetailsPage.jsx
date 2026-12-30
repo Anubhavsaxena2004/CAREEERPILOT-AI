@@ -308,10 +308,17 @@ export default function OpportunityDetailsPage() {
                   <h2 className="text-base font-bold text-[#080808]">Evidence-Based Match Analysis</h2>
                   <p className="text-sm text-[#777777] mt-1">{matchResult.explanation}</p>
                 </div>
-                <div className="flex items-center gap-2">
-                  <Badge tone={matchResult.score >= 60 ? 'lime' : 'emerald'}>
-                    {matchResult.score}% Match
-                  </Badge>
+                <div className="flex items-center gap-2 shrink-0">
+                  {matchResult.score_available !== false &&
+                  ((matchResult.matching_skills?.length || 0) > 0 ||
+                    (matchResult.missing_skills?.length || 0) > 0 ||
+                    Number(matchResult.score) > 0) ? (
+                    <Badge tone={matchResult.score >= 60 ? 'lime' : 'emerald'}>
+                      {matchResult.score}% Match
+                    </Badge>
+                  ) : (
+                    <Badge tone="slate">Match score unavailable</Badge>
+                  )}
                 </div>
               </div>
 

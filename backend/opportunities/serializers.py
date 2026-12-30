@@ -61,6 +61,7 @@ class OpportunityMatchRequestSerializer(serializers.Serializer):
 
 class MatchResultSerializer(serializers.ModelSerializer):
     opportunity = OpportunitySerializer(read_only=True)
+    score_available = serializers.SerializerMethodField()
 
     class Meta:
         model = MatchResult
@@ -68,9 +69,13 @@ class MatchResultSerializer(serializers.ModelSerializer):
             'id',
             'opportunity',
             'score',
+            'score_available',
             'matching_skills',
             'missing_skills',
             'explanation',
             'created_at',
             'updated_at',
         )
+
+    def get_score_available(self, obj):
+        return bool(obj.matching_skills or obj.missing_skills)

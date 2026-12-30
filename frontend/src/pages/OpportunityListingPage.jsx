@@ -487,7 +487,7 @@ export default function OpportunityListingPage() {
               value={source}
               onChange={(e) => handleProviderChange(e.target.value)}
               aria-label="Discovery provider"
-              className="flex-1 rounded-[12px] border border-[#E5E5E5] px-3 py-2 text-sm bg-white text-[#080808] focus:border-[#080808] focus:outline-none min-h-[40px]"
+              className="w-full min-w-0 max-w-full sm:flex-1 rounded-[12px] border border-[#E5E5E5] px-3 py-2 text-sm bg-white text-[#080808] focus:border-[#080808] focus:outline-none min-h-[40px]"
             >
               <option value="sample">Sample Provider (Offline)</option>
               <option value="arbeitnow">Arbeitnow (Live, no key needed)</option>

@@ -137,8 +137,8 @@ export function ApplicationAutofillPanel({
         </Alert>
       )}
 
-      <Card className="p-5 sm:p-6 space-y-5">
-        <form onSubmit={handlePrepare} className="flex flex-col sm:flex-row gap-3">
+      <Card className="p-5 sm:p-6 space-y-5 overflow-hidden">
+        <form onSubmit={handlePrepare} className="flex flex-col sm:flex-row sm:items-center gap-3 min-w-0">
           <select
             value={selectedOppId}
             onChange={(e) => {
@@ -146,7 +146,7 @@ export function ApplicationAutofillPanel({
               setResult(null);
             }}
             aria-label="Select opportunity for autofill"
-            className="flex-1 rounded-[12px] border border-[#E5E5E5] px-3 py-2 text-sm bg-white text-[#080808] focus:border-[#080808] focus:outline-none min-h-[40px]"
+            className="w-full min-w-0 max-w-full sm:flex-1 rounded-[12px] border border-[#E5E5E5] px-3 py-2 text-sm bg-white text-[#080808] focus:border-[#080808] focus:outline-none min-h-[40px] truncate"
           >
             {opportunities.length === 0 ? (
               <option value="">No opportunities discovered yet</option>
@@ -158,9 +158,13 @@ export function ApplicationAutofillPanel({
               ))
             )}
           </select>
-          <Button type="submit" disabled={preparing || !selectedOppId}>
-            <FileCheck2 className="w-4 h-4" aria-hidden="true" />
-            {preparing ? 'Preparing...' : 'Prepare Autofill Mapping'}
+          <Button
+            type="submit"
+            disabled={preparing || !selectedOppId}
+            className="w-full sm:w-auto max-w-full shrink-0 text-center whitespace-normal"
+          >
+            <FileCheck2 className="w-4 h-4 shrink-0" aria-hidden="true" />
+            <span>{preparing ? 'Preparing...' : 'Prepare Autofill Mapping'}</span>
           </Button>
         </form>
 
@@ -224,9 +228,12 @@ export function ApplicationAutofillPanel({
                 </p>
                 <ul className="rounded-[12px] border border-[#EEEEEE] divide-y divide-[#EEEEEE]">
                   {formFields.map((field, index) => (
-                    <li key={index} className="flex items-start justify-between gap-4 p-3.5">
-                      <div>
-                        <p className="text-sm text-[#080808]">
+                    <li
+                      key={index}
+                      className="flex flex-col sm:flex-row sm:items-start justify-between gap-2 sm:gap-4 p-3.5 min-w-0"
+                    >
+                      <div className="min-w-0 flex-1">
+                        <p className="text-sm text-[#080808] break-words">
                           {field.label}
                           {field.required && ' *'}
                         </p>
@@ -234,7 +241,7 @@ export function ApplicationAutofillPanel({
                           {field.value || field.options.join(' / ')}
                         </p>
                       </div>
-                      <Badge tone={FIELD_STATUS[field.status].tone} className="shrink-0">
+                      <Badge tone={FIELD_STATUS[field.status].tone} className="shrink-0 self-start">
                         {FIELD_STATUS[field.status].label}
                       </Badge>
                     </li>

@@ -129,3 +129,34 @@ class OpportunitiesAndMatchingAPITests(APITestCase):
     def test_discovery_agent_is_not_called_for_other_sources(self, mock_run):
         self.client.post(reverse('opportunities-search'), {'sources': ['sample']}, format='json')
         mock_run.assert_not_called()
+
+    def test_skill_alias_normalization_and_missing_requirements(self):
+        self.profile.skills = ['React.js', 'Git and GitHub', 'REST APIs', 'JavaScript (ES6+)']
+        self.profile.save()
+
+        company = Company.objects.create(name='AliasCorp')
+        opp_with_reqs = Opportunity.objects.create(
+            company=company,
+            role='Frontend Intern',
+            location='Remote',
+            requirements=['React', 'Git', 'REST', 'JavaScript'],
+        )
+        opp_no_reqs = Opportunity.objects.create(
+            company=company,
+            role='General Fellow',
+            location='Remote',
+            description='Join our team for a general summer fellowship.',
+            requirements=[],
+        )
+
+        res = self.client.post(
+            reverse('opportunities-match'),
+            {'opportunity_ids': [opp_with_reqs.id, opp_no_reqs.id]},
+            format='json',
+        )
+        self.assertEqual(res.status_code, status.HTTP_200_OK)
+        by_role = {m['opportunity']['role']: m for m in res.data['matches']}
+
+        self.assertEqual(by_role['Frontend Intern']['score'], 100.0)
+        self.assertTrue(by_role['Frontend Intern']['score_available'])
+        self.assertFalse(by_role['General Fellow']['score_available'])

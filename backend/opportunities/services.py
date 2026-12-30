@@ -147,21 +147,98 @@ def discover_and_store_opportunities(
     }
 
 
+SKILL_ALIASES = {
+    'react.js': 'react',
+    'reactjs': 'react',
+    'node': 'node.js',
+    'nodejs': 'node.js',
+    'next': 'next.js',
+    'nextjs': 'next.js',
+    'express': 'express.js',
+    'expressjs': 'express.js',
+    'tailwind css': 'tailwind',
+    'tailwindcss': 'tailwind',
+    'rest api': 'rest',
+    'rest apis': 'rest',
+    'restful api': 'rest',
+    'restful apis': 'rest',
+    'javascript (es6+)': 'javascript',
+    'js': 'javascript',
+    'ts': 'typescript',
+    'html5': 'html',
+    'css3': 'css',
+    'postgres': 'postgresql',
+    'golang': 'go',
+    'k8s': 'kubernetes',
+    'ml': 'machine learning',
+    'drf': 'django rest framework',
+    'oauth 2.0': 'oauth',
+    'oauth2': 'oauth',
+    'jwt authentication': 'jwt',
+    'llm api integration': 'llm',
+    'dsa': 'data structures and algorithms',
+    'data structures & algorithms': 'data structures and algorithms',
+}
+
+NON_SKILL_NOISE = {
+    'remote', 'hybrid', 'onsite', 'on-site', 'full-time', 'full time',
+    'part-time', 'part time', 'internship', 'intern', 'contract', 'freelance',
+    'entry level', 'junior', 'senior',
+}
+
+
+def normalize_skill(skill: str) -> str:
+    """Normalize casing, whitespace, and common technology aliases."""
+    cleaned = ' '.join(str(skill).strip().lower().split())
+    return SKILL_ALIASES.get(cleaned, cleaned)
+
+
+def _expand_skill_tokens(raw_skill: str) -> set[str]:
+    """Expand a candidate skill string into normalized canonical tokens."""
+    import re
+
+    cleaned = ' '.join(str(raw_skill).strip().lower().split())
+    if not cleaned:
+        return set()
+    tokens = {normalize_skill(cleaned)}
+    # Strip parenthetical notes like "JavaScript (ES6+)" -> "javascript"
+    without_parens = re.sub(r'\s*\([^)]*\)', '', cleaned).strip()
+    if without_parens:
+        tokens.add(normalize_skill(without_parens))
+    # Split compound entries like "Git and GitHub" or "Data Structures & Algorithms"
+    for part in re.split(r'\s*(?:,|/|&|\band\b)\s*', without_parens or cleaned):
+        part = part.strip()
+        if part:
+            tokens.add(normalize_skill(part))
+    for kw in extract_keywords_from_text(cleaned):
+        tokens.add(normalize_skill(kw))
+    return {t for t in tokens if t and t not in NON_SKILL_NOISE}
+
+
 def _collect_candidate_skills(profile) -> set[str]:
-    skills = {str(s).strip().lower() for s in (profile.skills or []) if str(s).strip()}
-    for project in profile.projects or []:
-        text = str(project)
-        skills.update(extract_keywords_from_text(text))
+    skills: set[str] = set()
+    for raw in profile.skills or []:
+        skills.update(_expand_skill_tokens(str(raw)))
+    for item in (profile.projects or []) + (profile.experience or []):
+        text = str(item)
+        for kw in extract_keywords_from_text(text):
+            skills.add(normalize_skill(kw))
     return skills
 
 
 def calculate_opportunity_match(profile, opportunity: Opportunity) -> MatchResult:
     """Compute an evidence-based match score between CandidateProfile and Opportunity."""
     candidate_skills = _collect_candidate_skills(profile)
-    raw_reqs = [str(r).strip().lower() for r in (opportunity.requirements or []) if str(r).strip()]
-    if not raw_reqs:
-        raw_reqs = extract_keywords_from_text(opportunity.description)
-    target_skills = sorted(set(raw_reqs))
+    raw_reqs = [
+        normalize_skill(r)
+        for r in (opportunity.requirements or [])
+        if str(r).strip() and normalize_skill(r) not in NON_SKILL_NOISE
+    ]
+    desc_reqs = [
+        normalize_skill(k)
+        for k in extract_keywords_from_text(opportunity.description)
+    ]
+    target_skills = sorted({r for r in (raw_reqs + desc_reqs) if r and r not in NON_SKILL_NOISE})
 
     if not target_skills:
         matching_skills: list[str] = []

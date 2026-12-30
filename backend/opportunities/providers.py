@@ -6,10 +6,18 @@ import re
 import requests
 
 KNOWN_TECH_KEYWORDS = (
-    'python', 'django', 'flask', 'fastapi', 'react', 'javascript', 'typescript',
-    'node.js', 'sql', 'postgresql', 'sqlite', 'docker', 'kubernetes', 'aws',
-    'git', 'rest', 'graphql', 'machine learning', 'pytorch', 'tensorflow',
-    'html', 'css', 'tailwind',
+    'python', 'django', 'django rest framework', 'flask', 'fastapi',
+    'react', 'react.js', 'next.js', 'vue', 'angular', 'svelte',
+    'javascript', 'typescript', 'node.js', 'express.js',
+    'java', 'c++', 'c#', 'golang', 'rust', 'ruby', 'php', 'scala', 'kotlin', 'swift',
+    'sql', 'postgresql', 'mysql', 'sqlite', 'mongodb', 'redis',
+    'docker', 'kubernetes', 'aws', 'azure', 'gcp', 'linux', 'terraform',
+    'git', 'github', 'github actions', 'ci/cd', 'pytest', 'jest',
+    'rest', 'rest api', 'rest apis', 'restful apis', 'graphql', 'jwt', 'oauth',
+    'microservices', 'distributed systems', 'data structures', 'algorithms', 'oop', 'dbms',
+    'machine learning', 'pytorch', 'tensorflow', 'scikit-learn', 'pandas', 'numpy', 'nlp', 'llm',
+    'html', 'css', 'tailwind', 'tailwind css', 'vite', 'flutter', 'react native',
+    'firebase', 'supabase', 'prisma',
 )
 
 SAMPLE_OPPORTUNITIES = [
