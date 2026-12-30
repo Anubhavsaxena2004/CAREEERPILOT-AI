@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import {
   Compass,
@@ -39,72 +39,79 @@ export default function OpportunityListingPage() {
   const [selectedWorkMode, setSelectedWorkMode] = useState('any');
   const [selectedExperience, setSelectedExperience] = useState('any');
   const [mobileFilterOpen, setMobileFilterOpen] = useState(false);
+  const activeRequestIdRef = useRef(0);
 
   const fetchList = useCallback(async (params = {}) => {
+    const reqId = ++activeRequestIdRef.current;
     setLoading(true);
     setError('');
     try {
       const data = await opportunityService.list(params);
       let rows = data.results || [];
-      // If a query with typos or multi-word phrasing had no exact SQL substring match,
-      // fetch stored opportunities so client-side fuzzy matching can surface relevant roles.
+      // Keep fuzzy-match fallback strictly scoped to the selected provider
       if (params.q && params.q.trim() && rows.length === 0) {
-        const allData = await opportunityService.list({});
+        const scopedParams = params.source ? { source: params.source } : {};
+        const allData = await opportunityService.list(scopedParams);
         rows = allData.results || [];
       }
+      if (reqId !== activeRequestIdRef.current) return [];
       setOpportunities(rows);
       return rows;
     } catch (err) {
+      if (reqId !== activeRequestIdRef.current) return [];
+      setOpportunities([]);
       setFailedAction('list');
       setError(extractErrorMessage(err, 'Failed to load opportunities.'));
       return [];
     } finally {
-      setLoading(false);
+      if (reqId === activeRequestIdRef.current) {
+        setLoading(false);
+      }
     }
   }, []);
 
   useEffect(() => {
     const qParam = searchParams.get('q') || '';
-    const sourceParam = searchParams.get('source') || '';
+    const sourceParam = searchParams.get('source') || 'sample';
     setQuery(qParam);
-    if (sourceParam) setSource(sourceParam);
-    const params = {};
+    setSource(sourceParam);
+    const params = { source: sourceParam };
     if (qParam) params.q = qParam;
-    if (sourceParam === 'sample') params.source = 'sample';
     fetchList(params);
   }, [searchParams, fetchList]);
 
   const handleProviderChange = (nextSource) => {
     setSource(nextSource);
+    setOpportunities([]);
+    setSelectedCompanies([]);
     setError('');
     setMessage('');
     const nextParams = new URLSearchParams(searchParams);
     nextParams.set('source', nextSource);
     setSearchParams(nextParams, { replace: true });
-    if (nextSource === 'sample') {
-      const listParams = { source: 'sample' };
-      if (query.trim()) listParams.q = query.trim();
-      fetchList(listParams);
-    }
   };
 
   const runDiscovery = async (overrideQuery) => {
     const activeQuery = typeof overrideQuery === 'string' ? overrideQuery : query;
+    const activeSource = source;
+    const reqId = ++activeRequestIdRef.current;
     setSearching(true);
     setError('');
     setMessage('');
     setSelectedCompanies([]);
     try {
-      if (source === 'sample') {
+      if (activeSource === 'sample') {
         const listParams = { source: 'sample' };
         if (activeQuery.trim()) listParams.q = activeQuery.trim();
         const rows = await fetchList(listParams);
-        setMessage(`Loaded ${rows.length} stored sample opportunity record(s).`);
+        if (reqId === activeRequestIdRef.current) {
+          setMessage(`Loaded ${rows.length} stored sample opportunity record(s).`);
+        }
         return;
       }
 
       const payload = {
-        sources: [source],
+        sources: [activeSource],
         location: locationFilter,
         limit: 10,
       };
@@ -113,25 +120,37 @@ export default function OpportunityListingPage() {
       }
 
       const data = await opportunityService.search(payload);
-      const problem = data.provider_errors?.[source];
-      if (data.count > 0 || !problem) {
-        setMessage(`Discovered and stored ${data.count} opportunity record(s) from "${source}".`);
+      if (reqId !== activeRequestIdRef.current) return;
+
+      const problem = data.provider_errors?.[activeSource];
+      if (problem && data.count === 0) {
+        setOpportunities([]);
+        setFailedAction('discover');
+        setError(`${activeSource}: ${problem}`);
+        return;
       }
 
-      const fetched = await fetchList({ q: activeQuery });
-      // Ensure newly returned opportunities remain visible even if provider worded the title differently
+      if (data.count > 0 || !problem) {
+        setMessage(`Discovered and stored ${data.count} opportunity record(s) from "${activeSource}".`);
+      }
+
+      const fetched = await fetchList({ q: activeQuery, source: activeSource });
       if (fetched.length === 0 && Array.isArray(data.opportunities) && data.opportunities.length > 0) {
         setOpportunities(data.opportunities);
       }
       if (problem) {
         setFailedAction('discover');
-        setError(`${source}: ${problem}`);
+        setError(`${activeSource}: ${problem}`);
       }
     } catch (err) {
+      if (reqId !== activeRequestIdRef.current) return;
+      setOpportunities([]);
       setFailedAction('discover');
       setError(extractErrorMessage(err, 'Opportunity search failed.'));
     } finally {
-      setSearching(false);
+      if (reqId === activeRequestIdRef.current) {
+        setSearching(false);
+      }
     }
   };
 
@@ -143,10 +162,15 @@ export default function OpportunityListingPage() {
   const handleApplyServerFilter = (e) => {
     e?.preventDefault();
     setMobileFilterOpen(false);
-    const next = new URLSearchParams();
-    if (query.trim()) next.set('q', query.trim());
+    const next = new URLSearchParams(searchParams);
+    if (query.trim()) {
+      next.set('q', query.trim());
+    } else {
+      next.delete('q');
+    }
+    next.set('source', source);
     setSearchParams(next, { replace: true });
-    fetchList({ q: query, location: locationFilter });
+    fetchList({ q: query, source });
   };
 
   const availableCompanies = useMemo(() => {
@@ -185,8 +209,10 @@ export default function OpportunityListingPage() {
     setSelectedCompanies([]);
     setSelectedWorkMode('any');
     setSelectedExperience('any');
-    setSearchParams({}, { replace: true });
-    fetchList({});
+    const next = new URLSearchParams();
+    next.set('source', source);
+    setSearchParams(next, { replace: true });
+    fetchList({ source });
   };
 
   const filteredOpportunities = useMemo(() => {
@@ -481,7 +507,7 @@ export default function OpportunityListingPage() {
             onRetry={() =>
               failedAction === 'discover'
                 ? runDiscovery(query)
-                : fetchList(query ? { q: query } : {})
+                : fetchList({ ...(query ? { q: query } : {}), source })
             }
           >
             {error}

@@ -44,14 +44,11 @@ describe('OpportunityListingPage discovery', () => {
       location: 'India',
       limit: 10,
     });
-    expect(opportunityService.list).toHaveBeenLastCalledWith({ q: '' });
+    expect(opportunityService.list).toHaveBeenLastCalledWith({ q: '', source: 'jooble' });
   });
 
   it('passes search query as preferred_roles during discovery and matches token stems', async () => {
-    opportunityService.list
-      .mockResolvedValueOnce({ results: [] })
-      .mockResolvedValueOnce({ results: [] })
-      .mockResolvedValueOnce({ results: [] });
+    opportunityService.list.mockResolvedValue({ results: [] });
 
     opportunityService.search.mockResolvedValue({
       count: 1,
