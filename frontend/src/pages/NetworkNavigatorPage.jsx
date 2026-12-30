@@ -47,6 +47,8 @@ export default function NetworkNavigatorPage() {
   const [discovering, setDiscovering] = useState(false);
   const [generating, setGenerating] = useState(false);
   const [sending, setSending] = useState(false);
+  const [checkingSmtp, setCheckingSmtp] = useState(false);
+  const [smtpInfo, setSmtpInfo] = useState(null);
   const [copied, setCopied] = useState(false);
   const [error, setError] = useState('');
   const [success, setSuccess] = useState('');
@@ -136,7 +138,7 @@ export default function NetworkNavigatorPage() {
   };
 
   const handleSendApproved = async (mode) => {
-    if (!activeMessage) return;
+    if (!activeMessage || sending) return;
     setSending(true);
     setError('');
     setSuccess('');
@@ -149,15 +151,31 @@ export default function NetworkNavigatorPage() {
       });
       setActiveMessage(res.message);
       await loadSaved();
-      setSuccess(
-        mode === 'email'
-          ? `Email processed (${res.delivery?.delivery_mode}). Contact marked as Contacted.`
-          : 'Message marked as sent. Contact updated.'
-      );
+      if (mode === 'email') {
+        const msgId = res.delivery?.message_id ? ` (Message-ID: ${res.delivery.message_id})` : '';
+        setSuccess(
+          `Accepted by ${res.delivery?.smtp_host || 'SMTP server'}${msgId}. ${res.delivery?.note || ''}`
+        );
+      } else {
+        setSuccess('Message marked as sent. Contact updated.');
+      }
     } catch (err) {
       setError(extractErrorMessage(err, 'Failed to send message.'));
     } finally {
       setSending(false);
+    }
+  };
+
+  const handleCheckSmtp = async () => {
+    setCheckingSmtp(true);
+    setError('');
+    try {
+      const statusData = await networkService.smtpStatus();
+      setSmtpInfo(statusData);
+    } catch (err) {
+      setError(extractErrorMessage(err, 'Failed to verify SMTP status.'));
+    } finally {
+      setCheckingSmtp(false);
     }
   };
 
@@ -177,8 +195,29 @@ export default function NetworkNavigatorPage() {
       <PageHeader
         title="Network Navigator"
         description="Identify relevant contacts, draft personalized referral/recruiter messages, and track follow-ups."
-        actions={<Badge tone="amber">Curated Demo Contacts — Ethical Outreach</Badge>}
+        actions={
+          <div className="flex flex-wrap items-center gap-2">
+            <Button
+              type="button"
+              variant="secondary"
+              size="sm"
+              onClick={handleCheckSmtp}
+              disabled={checkingSmtp}
+            >
+              {checkingSmtp ? 'Checking SMTP...' : 'Verify Gmail SMTP'}
+            </Button>
+            <Badge tone="amber">Curated Demo Contacts — Ethical Outreach</Badge>
+          </div>
+        }
       />
+
+      {smtpInfo && (
+        <Alert type={smtpInfo.connected ? 'success' : 'error'}>
+          {smtpInfo.connected
+            ? `SMTP connected: ${smtpInfo.smtp_host}:${smtpInfo.smtp_port} (Sender: ${smtpInfo.sender})`
+            : smtpInfo.error || 'SMTP is not connected.'}
+        </Alert>
+      )}
 
       {error && <Alert type="error">{error}</Alert>}
       {success && <Alert type="success">{success}</Alert>}

@@ -35,6 +35,7 @@ class PathfinderGenerateSerializer(serializers.Serializer):
     target_role = serializers.CharField(required=False, allow_blank=True, default='')
     experience_level = serializers.CharField(required=False, allow_blank=True, default='Entry Level')
     interests = serializers.ListField(child=serializers.CharField(), required=False, default=list)
+    excluded_titles = serializers.ListField(child=serializers.CharField(), required=False, default=list)
 
 
 class PathfinderBlueprintSerializer(serializers.Serializer):

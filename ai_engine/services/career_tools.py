@@ -1,14 +1,21 @@
 """AI service layer for Portfolio Pathfinder, AnswerAce, and Network Navigator.
 
-Uses OPENAI_API_KEY or GEMINI_API_KEY via httpx when configured, with honest,
-deterministic fallback logic when no LLM key is present.
+Supports Gemini API key rotation across GEMINI_API_KEY, GEMINI_API_KEY_2, and
+GEMINI_API_KEY_3 (plus OPENAI_API_KEY if configured), with honest deterministic
+fallbacks when no LLM key is available. Never logs or exposes API keys.
 """
 
 import json
 import os
+import random
 import re
+import threading
+import uuid
 
 import httpx
+
+_KEY_LOCK = threading.Lock()
+_KEY_CURSOR = 0
 
 
 def _strip_json_fences(raw: str) -> str:
@@ -19,13 +26,85 @@ def _strip_json_fences(raw: str) -> str:
     return cleaned
 
 
-def _call_llm_json(system_prompt: str, user_prompt: str) -> dict | None:
-    """Call OpenAI (preferred) or Gemini synchronously and return parsed JSON, or None."""
-    openai_key = os.getenv("OPENAI_API_KEY", "").strip()
-    gemini_key = os.getenv("GEMINI_API_KEY", "").strip()
+def get_configured_gemini_keys() -> list[str]:
+    """Return configured Gemini API keys in priority/rotation order without duplicates."""
+    candidates = [
+        os.getenv("GEMINI_API_KEY", "").strip(),
+        os.getenv("GEMINI_API_KEY_2", "").strip(),
+        os.getenv("GEMINI_API_KEY_3", "").strip(),
+    ]
+    seen: set[str] = set()
+    keys: list[str] = []
+    for key in candidates:
+        if key and key not in seen:
+            seen.add(key)
+            keys.append(key)
+    return keys
 
+
+def _ordered_gemini_keys() -> list[str]:
+    """Rotate starting key across requests so all configured keys are utilized."""
+    global _KEY_CURSOR
+    keys = get_configured_gemini_keys()
+    if len(keys) <= 1:
+        return keys
+    with _KEY_LOCK:
+        start = _KEY_CURSOR % len(keys)
+        _KEY_CURSOR += 1
+    return keys[start:] + keys[:start]
+
+
+def _call_llm_json(
+    system_prompt: str,
+    user_prompt: str,
+    *,
+    temperature: float = 0.4,
+) -> tuple[dict | None, str | None]:
+    """Call Gemini (with key rotation/failover) or OpenAI and return (parsed_json, error_msg)."""
+    last_error: str | None = None
+    gemini_keys = _ordered_gemini_keys()
+    gemini_model = os.getenv("GEMINI_MODEL", "gemini-2.5-flash").strip() or "gemini-2.5-flash"
+
+    if gemini_keys:
+        url = f"https://generativelanguage.googleapis.com/v1beta/models/{gemini_model}:generateContent"
+        for api_key in gemini_keys:
+            try:
+                with httpx.Client(timeout=25.0) as client:
+                    resp = client.post(
+                        url,
+                        headers={"x-goog-api-key": api_key},
+                        json={
+                            "contents": [
+                                {
+                                    "parts": [
+                                        {"text": f"{system_prompt}\n\nINPUT:\n{user_prompt}"}
+                                    ]
+                                }
+                            ],
+                            "generationConfig": {
+                                "temperature": temperature,
+                                "responseMimeType": "application/json",
+                            },
+                        },
+                    )
+                if resp.status_code in (429, 403, 401):
+                    last_error = f"Gemini quota or auth error (HTTP {resp.status_code})."
+                    continue
+                resp.raise_for_status()
+                content = resp.json()["candidates"][0]["content"]["parts"][0]["text"]
+                parsed = json.loads(_strip_json_fences(content))
+                if isinstance(parsed, dict):
+                    return parsed, None
+            except httpx.TimeoutException:
+                last_error = "Gemini request timed out."
+            except httpx.HTTPStatusError as exc:
+                last_error = f"Gemini HTTP error ({exc.response.status_code})."
+            except Exception:
+                last_error = "Gemini returned an unexpected response."
+
+    openai_key = os.getenv("OPENAI_API_KEY", "").strip()
     if openai_key:
-        model = os.getenv("OPENAI_MODEL", "gpt-4o-mini").strip()
+        model = os.getenv("OPENAI_MODEL", "gpt-4o-mini").strip() or "gpt-4o-mini"
         try:
             with httpx.Client(timeout=25.0) as client:
                 resp = client.post(
@@ -33,7 +112,7 @@ def _call_llm_json(system_prompt: str, user_prompt: str) -> dict | None:
                     headers={"Authorization": f"Bearer {openai_key}"},
                     json={
                         "model": model,
-                        "temperature": 0.3,
+                        "temperature": temperature,
                         "response_format": {"type": "json_object"},
                         "messages": [
                             {"role": "system", "content": system_prompt},
@@ -41,41 +120,15 @@ def _call_llm_json(system_prompt: str, user_prompt: str) -> dict | None:
                         ],
                     },
                 )
-                resp.raise_for_status()
-                content = resp.json()["choices"][0]["message"]["content"]
-                parsed = json.loads(_strip_json_fences(content))
-                if isinstance(parsed, dict):
-                    return parsed
+            resp.raise_for_status()
+            content = resp.json()["choices"][0]["message"]["content"]
+            parsed = json.loads(_strip_json_fences(content))
+            if isinstance(parsed, dict):
+                return parsed, None
         except Exception:
-            pass
+            last_error = last_error or "OpenAI request failed."
 
-    if gemini_key:
-        model = os.getenv("GEMINI_MODEL", "gemini-2.5-flash").strip()
-        url = f"https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent"
-        try:
-            with httpx.Client(timeout=25.0) as client:
-                resp = client.post(
-                    url,
-                    headers={"x-goog-api-key": gemini_key},
-                    json={
-                        "contents": [
-                            {"parts": [{"text": f"{system_prompt}\n\n{user_prompt}"}]}
-                        ],
-                        "generationConfig": {
-                            "temperature": 0.3,
-                            "responseMimeType": "application/json",
-                        },
-                    },
-                )
-                resp.raise_for_status()
-                content = resp.json()["candidates"][0]["content"]["parts"][0]["text"]
-                parsed = json.loads(_strip_json_fences(content))
-                if isinstance(parsed, dict):
-                    return parsed
-        except Exception:
-            pass
-
-    return None
+    return None, last_error
 
 
 # ---------------------------------------------------------------------------
@@ -88,12 +141,21 @@ def generate_project_ideas(
     target_role: str,
     experience_level: str,
     interests: list[str],
+    excluded_titles: list[str] | None = None,
 ) -> dict:
-    """Generate 3-5 personalized, real-world project ideas."""
+    """Generate 3-5 genuinely diverse, personalized, real-world project ideas."""
+    excluded = [t.strip() for t in (excluded_titles or []) if t and t.strip()]
+    variation_seed = uuid.uuid4().hex[:8]
+
     system_prompt = (
         "You are Portfolio Pathfinder, a senior engineering career architect. "
-        "Generate 4 realistic, non-generic software project ideas tailored to the candidate's "
-        "actual current skills, skills to learn, target role, and interests. "
+        "Generate 4 genuinely distinct, non-generic software project ideas tailored to the candidate's "
+        "current skills, skills to learn, target job role, experience level, and interests.\n"
+        "DIVERSITY RULES:\n"
+        "- Each of the 4 projects MUST belong to a different domain/problem space and architecture.\n"
+        "- NEVER repeat, reuse, or closely paraphrase any title listed in excluded_titles.\n"
+        "- Avoid generic toy apps (basic weather apps, to-do lists, calculators, simple blogs).\n"
+        "- Every project must solve a meaningful real-world problem and match the candidate's experience level.\n"
         "Return ONLY JSON: {\"projects\": [{\"title\": str, \"description\": str, "
         "\"problem_solved\": str, \"tech_stack\": [str], \"difficulty\": \"Beginner\"|\"Intermediate\"|\"Advanced\", "
         "\"skills_demonstrated\": [str], \"estimated_time\": str, \"portfolio_impact\": str}]}"
@@ -105,26 +167,31 @@ def generate_project_ideas(
             "target_role": target_role,
             "experience_level": experience_level,
             "interests": interests,
+            "excluded_titles": excluded[-20:],
+            "variation_seed": variation_seed,
         }
     )
 
-    llm_data = _call_llm_json(system_prompt, user_prompt)
+    llm_data, llm_error = _call_llm_json(system_prompt, user_prompt, temperature=0.85)
     if llm_data and isinstance(llm_data.get("projects"), list) and llm_data["projects"]:
-        return {"projects": llm_data["projects"][:5], "ai_powered": True}
+        excluded_lower = {t.lower() for t in excluded}
+        fresh = [
+            p for p in llm_data["projects"]
+            if isinstance(p, dict) and str(p.get("title", "")).strip().lower() not in excluded_lower
+        ]
+        if fresh:
+            return {"projects": fresh[:5], "ai_powered": True, "provider_note": None}
 
-    # Deterministic, tailored fallback
+    # Diverse deterministic fallback pool (when no LLM key is active or keys fail)
     base_stack = (current_skills[:3] + learn_skills[:2]) or ["Python", "Django", "React.js", "SQL"]
     focus = interests[0] if interests else target_role or "Developer Productivity"
     role_label = target_role or "Software Engineer"
-    diff = "Beginner" if "entry" in experience_level.lower() or "beginner" in experience_level.lower() else "Intermediate"
+    diff = "Beginner" if "beginner" in experience_level.lower() else "Intermediate"
 
-    projects = [
+    fallback_pool = [
         {
-            "title": f"{focus} Observability & Triage Hub",
-            "description": (
-                f"A full-stack dashboard tailored for {role_label} workflows that ingests logs, "
-                f"categorizes incidents, and tracks SLA resolution."
-            ),
+            "title": f"{focus} Observability & Incident Triage Hub",
+            "description": f"Full-stack telemetry and incident triage workspace tailored for {role_label} workflows.",
             "problem_solved": f"Eliminates manual log sifting and slow incident triage in {focus.lower()} teams.",
             "tech_stack": base_stack[:5],
             "difficulty": diff,
@@ -133,33 +200,51 @@ def generate_project_ideas(
             "portfolio_impact": f"Demonstrates production API design, data modeling, and UI clarity for {role_label} roles.",
         },
         {
-            "title": f"Smart {role_label} Interview & Skill Gap Tracker",
-            "description": (
-                "Parses job descriptions, maps required competencies against a user's skill graph, "
-                "and schedules spaced-repetition practice."
-            ),
+            "title": f"Smart {role_label} Skill-Gap & Readiness Tracker",
+            "description": "Parses job descriptions, maps required competencies against a skill graph, and schedules practice.",
             "problem_solved": "Helps candidates focus preparation on verified skill gaps rather than random practice.",
-            "tech_stack": base_stack[:4] + ["PostgreSQL / SQLite"],
+            "tech_stack": base_stack[:4] + ["SQLite / PostgreSQL"],
             "difficulty": "Intermediate",
             "skills_demonstrated": list(dict.fromkeys(current_skills[:3] + learn_skills[:2])),
             "estimated_time": "2 weeks",
             "portfolio_impact": "Shows structured text parsing, relational modeling, and actionable analytics.",
         },
         {
-            "title": f"Automated {focus} Workflow Validator",
-            "description": (
-                "A rule-based and API-driven validation pipeline that checks data quality, "
-                "enforces schema contracts, and exports audit reports."
-            ),
-            "problem_solved": "Prevents silent data corruption and broken integrations before deployment.",
+            "title": f"Automated {focus} Schema & Contract Validator",
+            "description": "API-driven validation pipeline that checks payload contracts, detects regressions, and exports audit reports.",
+            "problem_solved": "Prevents silent data corruption and breaking API changes before deployment.",
             "tech_stack": (current_skills[:2] or ["Python", "SQL"]) + (learn_skills[:2] or ["Docker", "CI/CD"]),
             "difficulty": "Intermediate" if diff == "Beginner" else "Advanced",
             "skills_demonstrated": ["Schema Validation", "Automated Testing", "Error Handling"],
             "estimated_time": "3 weeks",
             "portfolio_impact": "Signals engineering rigor and reliability awareness to hiring managers.",
         },
+        {
+            "title": f"Real-Time {focus} Queue & SLA Monitor",
+            "description": "Tracks request queues, wait times, and bottleneck alerts with role-based dashboards.",
+            "problem_solved": "Reduces customer wait times and surfaces operational bottlenecks in real time.",
+            "tech_stack": base_stack[:4] + ["WebSockets / Polling"],
+            "difficulty": diff,
+            "skills_demonstrated": ["State Management", "API Performance", "Data Visualization"],
+            "estimated_time": "2 weeks",
+            "portfolio_impact": "Proves end-to-end systems thinking and responsive frontend execution.",
+        },
+        {
+            "title": f"Collaborative {focus} Code Review & Runbook Assistant",
+            "description": "Organizes engineering runbooks, PR checklists, and post-mortem action items in one searchable hub.",
+            "problem_solved": "Stops tribal knowledge loss and speeds up onboarding for growing engineering teams.",
+            "tech_stack": base_stack[:4] + ["Full-Text Search"],
+            "difficulty": "Intermediate",
+            "skills_demonstrated": ["Search Indexing", "Access Control", "Clean UI"],
+            "estimated_time": "2–3 weeks",
+            "portfolio_impact": "Highlights teamwork tooling and maintainable full-stack architecture.",
+        },
     ]
-    return {"projects": projects, "ai_powered": False}
+
+    excluded_lower = {t.lower() for t in excluded}
+    available = [p for p in fallback_pool if p["title"].lower() not in excluded_lower] or fallback_pool
+    random.shuffle(available)
+    return {"projects": available[:4], "ai_powered": False, "provider_note": llm_error}
 
 
 def generate_project_blueprint(
@@ -180,7 +265,7 @@ def generate_project_blueprint(
     )
     user_prompt = json.dumps({"project": project, "current_skills": current_skills, "target_role": target_role})
 
-    llm_data = _call_llm_json(system_prompt, user_prompt)
+    llm_data, _ = _call_llm_json(system_prompt, user_prompt, temperature=0.4)
     if llm_data and llm_data.get("overview") and llm_data.get("roadmap"):
         return llm_data
 
@@ -190,7 +275,7 @@ def generate_project_blueprint(
         f"{description}\n\n"
         f"## Problem Solved\n{project.get('problem_solved', 'Solves a real-world workflow bottleneck.')}\n\n"
         f"## Tech Stack\n- " + "\n- ".join(tech_stack) + "\n\n"
-        "## Setup\n```bash\n# Clone and install dependencies\ngit clone <your-repo-url>\n```\n"
+        "## Setup\n```bash\ngit clone <your-repo-url>\n```\n"
     )
     return {
         "overview": f"{title} is designed for {target_role or 'software engineering'} portfolios, built with {stack_str}. {description}",
@@ -211,7 +296,7 @@ def generate_project_blueprint(
             "M3: Documentation, screenshots, and production build verified.",
         ],
         "suggested_features": [
-            "Role-based or per-user data isolation",
+            "Per-user data isolation and validation",
             "Search, filtering, and exportable summary",
             "Automated test suite and CI check",
         ],
@@ -231,16 +316,54 @@ def generate_project_blueprint(
 # 2. ANSWERACE (AI INTERVIEW ANSWER COACH)
 # ---------------------------------------------------------------------------
 
+TECHNICAL_TOPICS = (
+    "React state management & rendering performance",
+    "REST API design, idempotency, and error handling",
+    "SQL indexing, query optimization, and relational schema design",
+    "Authentication, JWT security, and authorization boundaries",
+    "Debugging a production latency spike or memory leak",
+    "System design for scalable background jobs and caching",
+)
+
+BEHAVIORAL_TOPICS = (
+    "resolving a disagreement over technical architecture",
+    "debugging an unexpected production or demo failure under time pressure",
+    "learning an unfamiliar technology quickly to ship a feature",
+    "receiving critical code review feedback and iterating",
+    "prioritizing competing tasks with a tight deadline",
+)
+
+SITUATIONAL_TOPICS = (
+    "diagnosing an API endpoint that intermittently returns 500 errors",
+    "handling a sudden 10x traffic spike on a database-backed dashboard",
+    "designing a safe rollout plan for a breaking database migration",
+    "triaging a security vulnerability reported right before a release",
+)
+
+
 def generate_interview_question(
     target_role: str,
     category: str,
     experience_level: str,
     candidate_skills: list[str],
+    excluded_questions: list[str] | None = None,
 ) -> str:
-    """Generate a targeted interview question."""
+    """Generate a fresh, non-repetitive interview question tailored to role and history."""
+    excluded = [q.strip() for q in (excluded_questions or []) if q and q.strip()]
+    topic_pool = (
+        BEHAVIORAL_TOPICS
+        if category == "Behavioral"
+        else SITUATIONAL_TOPICS
+        if category == "Situational"
+        else TECHNICAL_TOPICS
+    )
+    focus_topic = random.choice(topic_pool)
+    variation_seed = uuid.uuid4().hex[:8]
+
     system_prompt = (
         "You are AnswerAce, a senior technical and behavioral interviewer. "
-        "Generate one realistic, focused interview question tailored to the role, category, and level. "
+        "Generate ONE realistic, specific interview question tailored to the role, category, experience level, "
+        "and focus_topic. NEVER repeat or slightly reword any question in excluded_questions. "
         "Return ONLY JSON: {\"question\": str}"
     )
     user_prompt = json.dumps(
@@ -249,27 +372,38 @@ def generate_interview_question(
             "category": category,
             "experience_level": experience_level,
             "candidate_skills": candidate_skills[:8],
+            "focus_topic": focus_topic,
+            "excluded_questions": excluded[-15:],
+            "variation_seed": variation_seed,
         }
     )
-    llm_data = _call_llm_json(system_prompt, user_prompt)
+    llm_data, _ = _call_llm_json(system_prompt, user_prompt, temperature=0.85)
     if llm_data and isinstance(llm_data.get("question"), str) and llm_data["question"].strip():
-        return llm_data["question"].strip()
+        candidate_q = llm_data["question"].strip()
+        if candidate_q.lower() not in {q.lower() for q in excluded}:
+            return candidate_q
 
-    skill_hint = candidate_skills[0] if candidate_skills else "your primary tech stack"
+    skill_hint = candidate_skills[0] if candidate_skills else "your primary stack"
+    role = target_role or "Software Engineer"
     if category == "Behavioral":
-        return (
-            f"Tell me about a time you faced a difficult bug or tight deadline while working on a "
-            f"{target_role or 'software'} project. How did you diagnose it and what was the outcome?"
-        )
-    if category == "Situational":
-        return (
-            f"Imagine you are joining as a {target_role or 'Software Engineer'} ({experience_level}) and "
-            f"discover a critical API endpoint is slowing down under load. How would you investigate and prioritize fixes?"
-        )
-    return (
-        f"For a {target_role or 'Software Engineer'} ({experience_level}) role using {skill_hint}, "
-        f"how would you design and validate an API endpoint to prevent duplicate writes and handle failures gracefully?"
-    )
+        candidates = [
+            f"Tell me about a time in a {role} project involving {topic}. What was your specific role and what was the outcome?"
+            for topic in BEHAVIORAL_TOPICS
+        ]
+    elif category == "Situational":
+        candidates = [
+            f"As a {role} ({experience_level}), how would you approach {topic}?"
+            for topic in SITUATIONAL_TOPICS
+        ]
+    else:
+        candidates = [
+            f"For a {role} ({experience_level}) role using {skill_hint}, explain your approach to {topic}."
+            for topic in TECHNICAL_TOPICS
+        ]
+
+    excluded_lower = {q.lower() for q in excluded}
+    fresh = [q for q in candidates if q.lower() not in excluded_lower] or candidates
+    return random.choice(fresh)
 
 
 def evaluate_interview_answer(
@@ -299,7 +433,7 @@ def evaluate_interview_answer(
             "user_answer": user_answer,
         }
     )
-    llm_data = _call_llm_json(system_prompt, user_prompt)
+    llm_data, _ = _call_llm_json(system_prompt, user_prompt, temperature=0.2)
     if llm_data and isinstance(llm_data.get("score"), (int, float)):
         return {
             "score": max(0, min(100, int(llm_data["score"]))),
@@ -312,7 +446,6 @@ def evaluate_interview_answer(
             "ai_powered": True,
         }
 
-    # Deterministic, truthful rubric evaluation
     words = [w for w in user_answer.strip().split() if w]
     word_count = len(words)
     lowered = user_answer.lower()
@@ -414,7 +547,7 @@ def generate_network_message(
             "message_type": message_type,
         }
     )
-    llm_data = _call_llm_json(system_prompt, user_prompt)
+    llm_data, _ = _call_llm_json(system_prompt, user_prompt, temperature=0.5)
     if llm_data and isinstance(llm_data.get("body"), str) and llm_data["body"].strip():
         return {
             "subject": str(llm_data.get("subject", "")).strip(),

@@ -50,6 +50,7 @@ export default function AnswerAcePage() {
 
   const handleGenerateQuestion = async (e) => {
     if (e) e.preventDefault();
+    if (generating) return;
     setError('');
     setGenerating(true);
     try {
@@ -70,7 +71,7 @@ export default function AnswerAcePage() {
 
   const handleEvaluate = async (e) => {
     e.preventDefault();
-    if (!session) return;
+    if (!session || evaluating) return;
     if (answer.trim().length < 10) {
       setError('Please write at least 10 characters so AnswerAce can evaluate your answer.');
       return;

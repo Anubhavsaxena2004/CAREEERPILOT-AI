@@ -173,4 +173,5 @@ export const networkService = {
     apiClient.patch(`/network/messages/${id}/`, payload).then((r) => r.data),
   sendMessage: (id, payload) =>
     apiClient.post(`/network/messages/${id}/send/`, payload).then((r) => r.data),
+  smtpStatus: () => apiClient.get('/network/smtp-status/').then((r) => r.data),
 };

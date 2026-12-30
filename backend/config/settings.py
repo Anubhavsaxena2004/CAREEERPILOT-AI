@@ -214,15 +214,29 @@ SIMPLE_JWT = {
     'AUTH_HEADER_TYPES': ('Bearer',),
 }
 
-# Email / SMTP configuration (uses console backend when EMAIL_HOST is not configured)
-EMAIL_HOST = os.getenv('EMAIL_HOST', '').strip()
-EMAIL_PORT = int(os.getenv('EMAIL_PORT', '587'))
-EMAIL_HOST_USER = os.getenv('EMAIL_HOST_USER', '').strip()
-EMAIL_HOST_PASSWORD = os.getenv('EMAIL_HOST_PASSWORD', '').strip()
-EMAIL_USE_TLS = os.getenv('EMAIL_USE_TLS', 'True').lower() in ('true', '1', 'yes')
-DEFAULT_FROM_EMAIL = os.getenv('DEFAULT_FROM_EMAIL', 'noreply@careerpilot.local').strip()
+# Email / SMTP configuration (supports Gmail SMTP via SMTP_* or EMAIL_* env vars)
+SMTP_HOST = (os.getenv('SMTP_HOST') or os.getenv('EMAIL_HOST', '')).strip()
+SMTP_PORT = int(os.getenv('SMTP_PORT') or os.getenv('EMAIL_PORT', '587'))
+SMTP_SECURE = os.getenv('SMTP_SECURE', 'false').lower() in ('true', '1', 'yes')
+SMTP_PROTOCOL = os.getenv('SMTP_PROTOCOL', 'smtp').strip().lower()
+SMTP_USER = (os.getenv('SMTP_USER') or os.getenv('EMAIL_HOST_USER', '')).strip()
+SMTP_PASS = (os.getenv('SMTP_PASS') or os.getenv('EMAIL_HOST_PASSWORD', '')).strip()
+SMTP_FROM = (
+    os.getenv('SMTP_FROM')
+    or os.getenv('DEFAULT_FROM_EMAIL')
+    or SMTP_USER
+    or ''
+).strip()
+
+EMAIL_HOST = SMTP_HOST
+EMAIL_PORT = SMTP_PORT
+EMAIL_HOST_USER = SMTP_USER
+EMAIL_HOST_PASSWORD = SMTP_PASS
+EMAIL_USE_TLS = not SMTP_SECURE and os.getenv('EMAIL_USE_TLS', 'True').lower() in ('true', '1', 'yes')
+EMAIL_USE_SSL = SMTP_SECURE
+DEFAULT_FROM_EMAIL = SMTP_FROM or 'noreply@careerpilot.local'
 EMAIL_BACKEND = (
     'django.core.mail.backends.smtp.EmailBackend'
-    if EMAIL_HOST
+    if SMTP_HOST
     else 'django.core.mail.backends.console.EmailBackend'
 )

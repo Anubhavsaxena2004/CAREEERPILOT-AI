@@ -40,6 +40,7 @@ export default function PortfolioPathfinderPage() {
   const [interestsText, setInterestsText] = useState('Developer Tools, AI Automation');
 
   const [ideas, setIdeas] = useState([]);
+  const [previousTitles, setPreviousTitles] = useState([]);
   const [selectedIdea, setSelectedIdea] = useState(null);
   const [blueprint, setBlueprint] = useState(null);
   const [savedProjects, setSavedProjects] = useState([]);
@@ -74,20 +75,29 @@ export default function PortfolioPathfinderPage() {
 
   const handleGenerate = async (e) => {
     if (e) e.preventDefault();
+    if (generating) return;
     setError('');
     setSuccess('');
     setGenerating(true);
     setSelectedIdea(null);
     setBlueprint(null);
     try {
+      const excluded = Array.from(
+        new Set([...previousTitles, ...ideas.map((i) => i.title).filter(Boolean)])
+      );
       const data = await pathfinderService.generate({
         current_skills: csvToList(currentSkillsText),
         learn_skills: csvToList(learnSkillsText),
         target_role: targetRole.trim(),
         experience_level: experienceLevel,
         interests: csvToList(interestsText),
+        excluded_titles: excluded,
       });
-      setIdeas(data.projects || []);
+      const nextIdeas = data.projects || [];
+      setIdeas(nextIdeas);
+      setPreviousTitles(
+        Array.from(new Set([...excluded, ...nextIdeas.map((i) => i.title).filter(Boolean)]))
+      );
     } catch (err) {
       setError(extractErrorMessage(err, 'Failed to generate project ideas.'));
     } finally {

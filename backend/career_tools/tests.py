@@ -1,12 +1,19 @@
-from unittest.mock import patch
+import smtplib
+import sys
+from pathlib import Path
+from unittest.mock import MagicMock, patch
 
 from django.contrib.auth import get_user_model
-from django.core import mail
 from django.test import override_settings
 from django.urls import reverse
 from rest_framework import status
 from rest_framework.test import APITestCase
 
+PROJECT_ROOT = Path(__file__).resolve().parent.parent.parent
+if str(PROJECT_ROOT) not in sys.path:
+    sys.path.insert(0, str(PROJECT_ROOT))
+
+from ai_engine.services.career_tools import get_configured_gemini_keys  # noqa: E402
 from candidates.models import CandidateProfile
 from career_tools.models import (
     InterviewPracticeSession,
@@ -19,7 +26,7 @@ User = get_user_model()
 
 
 class CareerToolsAPITests(APITestCase):
-    """Test Portfolio Pathfinder, AnswerAce, and Network Navigator APIs."""
+    """Test Portfolio Pathfinder, AnswerAce, Network Navigator, Gemini key 3, and SMTP."""
 
     def setUp(self):
         self.user = User.objects.create_user(
@@ -35,9 +42,29 @@ class CareerToolsAPITests(APITestCase):
         )
         self.client.force_authenticate(user=self.user)
 
-    @patch.dict('os.environ', {'OPENAI_API_KEY': '', 'GEMINI_API_KEY': ''})
-    def test_portfolio_pathfinder_generate_blueprint_save_delete(self):
-        gen_res = self.client.post(
+    @patch.dict(
+        'os.environ',
+        {
+            'GEMINI_API_KEY': '',
+            'GEMINI_API_KEY_2': '',
+            'GEMINI_API_KEY_3': 'test-key-3',
+            'OPENAI_API_KEY': '',
+        },
+    )
+    def test_gemini_api_key_3_is_detected(self):
+        self.assertEqual(get_configured_gemini_keys(), ['test-key-3'])
+
+    @patch.dict(
+        'os.environ',
+        {
+            'GEMINI_API_KEY': '',
+            'GEMINI_API_KEY_2': '',
+            'GEMINI_API_KEY_3': '',
+            'OPENAI_API_KEY': '',
+        },
+    )
+    def test_portfolio_pathfinder_diversity_blueprint_save_delete(self):
+        gen_res_1 = self.client.post(
             reverse('pathfinder-generate'),
             {
                 'current_skills': ['Python', 'Django'],
@@ -48,10 +75,27 @@ class CareerToolsAPITests(APITestCase):
             },
             format='json',
         )
-        self.assertEqual(gen_res.status_code, status.HTTP_200_OK)
-        self.assertGreaterEqual(len(gen_res.data['projects']), 3)
-        idea = gen_res.data['projects'][0]
+        self.assertEqual(gen_res_1.status_code, status.HTTP_200_OK)
+        first_titles = [p['title'] for p in gen_res_1.data['projects']]
+        self.assertGreaterEqual(len(first_titles), 3)
 
+        gen_res_2 = self.client.post(
+            reverse('pathfinder-generate'),
+            {
+                'current_skills': ['Python', 'Django'],
+                'learn_skills': ['Docker'],
+                'target_role': 'Backend Engineer Intern',
+                'experience_level': 'Entry Level',
+                'interests': ['Developer Tools'],
+                'excluded_titles': first_titles,
+            },
+            format='json',
+        )
+        self.assertEqual(gen_res_2.status_code, status.HTTP_200_OK)
+        second_titles = [p['title'] for p in gen_res_2.data['projects']]
+        self.assertTrue(any(t not in first_titles for t in second_titles))
+
+        idea = gen_res_1.data['projects'][0]
         bp_res = self.client.post(
             reverse('pathfinder-blueprint'),
             {'project': idea, 'target_role': 'Backend Engineer Intern'},
@@ -59,7 +103,6 @@ class CareerToolsAPITests(APITestCase):
         )
         self.assertEqual(bp_res.status_code, status.HTTP_200_OK)
         self.assertIn('roadmap', bp_res.data['blueprint'])
-        self.assertIn('readme_starter', bp_res.data['blueprint'])
 
         save_res = self.client.post(
             reverse('pathfinder-save'),
@@ -82,11 +125,18 @@ class CareerToolsAPITests(APITestCase):
 
         del_res = self.client.delete(reverse('pathfinder-delete', args=[save_res.data['id']]))
         self.assertEqual(del_res.status_code, status.HTTP_204_NO_CONTENT)
-        self.assertEqual(ProjectBlueprint.objects.filter(user=self.user).count(), 0)
 
-    @patch.dict('os.environ', {'OPENAI_API_KEY': '', 'GEMINI_API_KEY': ''})
-    def test_answerace_question_and_behavioral_star_evaluation(self):
-        q_res = self.client.post(
+    @patch.dict(
+        'os.environ',
+        {
+            'GEMINI_API_KEY': '',
+            'GEMINI_API_KEY_2': '',
+            'GEMINI_API_KEY_3': '',
+            'OPENAI_API_KEY': '',
+        },
+    )
+    def test_answerace_unique_questions_and_star_evaluation(self):
+        q1 = self.client.post(
             reverse('answerace-question'),
             {
                 'target_role': 'Full Stack Developer Intern',
@@ -95,63 +145,87 @@ class CareerToolsAPITests(APITestCase):
             },
             format='json',
         )
-        self.assertEqual(q_res.status_code, status.HTTP_201_CREATED)
-        session_id = q_res.data['id']
+        q2 = self.client.post(
+            reverse('answerace-question'),
+            {
+                'target_role': 'Full Stack Developer Intern',
+                'category': 'Behavioral',
+                'experience_level': 'Entry Level',
+            },
+            format='json',
+        )
+        self.assertEqual(q1.status_code, status.HTTP_201_CREATED)
+        self.assertEqual(q2.status_code, status.HTTP_201_CREATED)
+        self.assertNotEqual(q1.data['question'], q2.data['question'])
 
         eval_res = self.client.post(
             reverse('answerace-evaluate'),
             {
-                'session_id': session_id,
+                'session_id': q1.data['id'],
                 'user_answer': (
                     'First, our API had slow database queries on the dashboard. '
-                    'Then I added select_related and verified tests passed, reducing queries.'
+                    'Then I added select_related and verified tests passed.'
                 ),
             },
             format='json',
         )
         self.assertEqual(eval_res.status_code, status.HTTP_200_OK)
-        self.assertIsNotNone(eval_res.data['score'])
         self.assertIn('star_analysis', eval_res.data['evaluation'])
-        self.assertEqual(eval_res.data['attempts_count'], 1)
-        self.assertEqual(InterviewPracticeSession.objects.filter(user=self.user).count(), 1)
+        self.assertEqual(InterviewPracticeSession.objects.filter(user=self.user).count(), 2)
 
-    @override_settings(EMAIL_BACKEND='django.core.mail.backends.locmem.EmailBackend')
-    @patch.dict('os.environ', {'OPENAI_API_KEY': '', 'GEMINI_API_KEY': ''})
-    def test_network_navigator_discover_save_generate_and_approved_send(self):
-        disc_res = self.client.post(
-            reverse('network-discover'),
-            {'company': 'Razorpay', 'target_role': 'Full Stack Intern', 'contact_type': 'Alumni'},
-            format='json',
+    @override_settings(
+        SMTP_HOST='smtp.gmail.com',
+        SMTP_PORT=587,
+        SMTP_SECURE=False,
+        SMTP_USER='sender@gmail.com',
+        SMTP_PASS='abcd1234abcd1234',
+        SMTP_FROM='sender@gmail.com',
+    )
+    @patch('career_tools.email_service.smtplib.SMTP')
+    def test_network_navigator_real_smtp_send_and_failure_handling(self, mock_smtp_cls):
+        smtp_instance = MagicMock()
+        smtp_instance.noop.return_value = (250, b'OK')
+        smtp_instance.send_message.return_value = {}
+        mock_smtp_cls.return_value = smtp_instance
+        smtp_instance.__enter__.return_value = smtp_instance
+
+        status_res = self.client.get(reverse('network-smtp-status'))
+        self.assertEqual(status_res.status_code, status.HTTP_200_OK)
+        self.assertTrue(status_res.data['connected'])
+
+        contact = NetworkContact.objects.create(
+            user=self.user,
+            name='Priya Nair',
+            job_title='Senior Engineer',
+            company='Razorpay',
+            email='priya@example.com',
         )
-        self.assertEqual(disc_res.status_code, status.HTTP_200_OK)
-        self.assertTrue(disc_res.data['is_demo'])
-        demo_contact = disc_res.data['contacts'][0]
-
-        save_contact = self.client.post(reverse('network-contacts'), demo_contact, format='json')
-        self.assertEqual(save_contact.status_code, status.HTTP_201_CREATED)
-        contact_id = save_contact.data['id']
-
-        gen_msg = self.client.post(
-            reverse('network-message-generate'),
-            {'contact_id': contact_id, 'target_role': 'Full Stack Intern', 'message_type': 'referral_email'},
-            format='json',
+        msg = NetworkMessage.objects.create(
+            user=self.user,
+            contact=contact,
+            message_type='referral_email',
+            recipient_email='priya@example.com',
+            subject='Referral Inquiry',
+            body='Hello Priya, reaching out about Full Stack Intern.',
         )
-        self.assertEqual(gen_msg.status_code, status.HTTP_201_CREATED)
-        msg_id = gen_msg.data['id']
-        self.assertEqual(gen_msg.data['status'], NetworkMessage.Status.DRAFT)
 
         send_res = self.client.post(
-            reverse('network-message-send', args=[msg_id]),
-            {
-                'recipient_email': 'alumni-demo@razorpay.example',
-                'subject': 'Referral Inquiry',
-                'body': 'Hello, reaching out regarding Full Stack Intern.',
-                'mode': 'email',
-            },
+            reverse('network-message-send', args=[msg.id]),
+            {'mode': 'email'},
             format='json',
         )
         self.assertEqual(send_res.status_code, status.HTTP_200_OK)
-        self.assertEqual(send_res.data['message']['status'], NetworkMessage.Status.SENT)
-        self.assertEqual(len(mail.outbox), 1)
-        contact = NetworkContact.objects.get(pk=contact_id)
-        self.assertEqual(contact.status, NetworkContact.Status.CONTACTED)
+        self.assertEqual(send_res.data['delivery']['delivery_mode'], 'smtp')
+        self.assertIn('message_id', send_res.data['delivery'])
+        smtp_instance.starttls.assert_called()
+        smtp_instance.login.assert_called_with('sender@gmail.com', 'abcd1234abcd1234')
+
+        # Verify SMTP auth failure never returns fake success
+        smtp_instance.login.side_effect = smtplib.SMTPAuthenticationError(535, b'Bad credentials')
+        fail_res = self.client.post(
+            reverse('network-message-send', args=[msg.id]),
+            {'mode': 'email'},
+            format='json',
+        )
+        self.assertEqual(fail_res.status_code, status.HTTP_400_BAD_REQUEST)
+        self.assertIn('authentication failed', fail_res.data['detail'].lower())

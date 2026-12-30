@@ -11,6 +11,7 @@ from .views import (
     NetworkMessageListView,
     NetworkMessageSendView,
     NetworkMessageUpdateView,
+    NetworkSMTPStatusView,
     PathfinderBlueprintView,
     PathfinderDeleteView,
     PathfinderGenerateView,
@@ -37,4 +38,5 @@ urlpatterns = [
     path('network/messages/', NetworkMessageListView.as_view(), name='network-messages'),
     path('network/messages/<int:pk>/', NetworkMessageUpdateView.as_view(), name='network-message-update'),
     path('network/messages/<int:pk>/send/', NetworkMessageSendView.as_view(), name='network-message-send'),
+    path('network/smtp-status/', NetworkSMTPStatusView.as_view(), name='network-smtp-status'),
 ]

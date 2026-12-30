@@ -262,7 +262,12 @@ export default function Layout() {
           </button>
         </div>
 
-        <nav aria-label="Main navigation" className="flex-1 px-3 py-4 space-y-5 overflow-visible">
+        <nav
+          aria-label="Main navigation"
+          className={`flex-1 min-h-0 px-3 py-3 space-y-3 ${
+            collapsed ? 'overflow-visible' : 'overflow-y-auto'
+          }`}
+        >
           {NAV_GROUPS.map((group) => (
             <div key={group.id} className="space-y-1">
               {group.label && !collapsed && (
@@ -277,7 +282,7 @@ export default function Layout() {
                   aria-label={label}
                   title={collapsed ? label : undefined}
                   className={({ isActive }) =>
-                    `group relative flex items-center rounded-[12px] text-sm font-medium transition-colors min-h-[40px] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#080808] focus-visible:ring-offset-2 ${
+                    `group relative flex items-center rounded-[12px] text-sm font-medium transition-colors min-h-[36px] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#080808] focus-visible:ring-offset-2 ${
                       collapsed ? 'justify-center px-2 py-2' : 'justify-between px-3 py-2'
                     } ${
                       isActive

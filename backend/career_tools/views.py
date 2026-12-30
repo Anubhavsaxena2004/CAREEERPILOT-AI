@@ -12,7 +12,7 @@ from agents.models import AgentExecution
 from candidates.models import CandidateProfile
 
 from .contacts_data import get_demo_contacts
-from .email_service import send_approved_network_email
+from .email_service import SMTPDeliveryError, send_approved_network_email, verify_smtp_connection
 from .models import (
     InterviewPracticeSession,
     NetworkContact,
@@ -63,12 +63,18 @@ class PathfinderGenerateView(APIView):
             profile.preferred_roles[0] if profile.preferred_roles else 'Software Engineer'
         )
 
+        saved_titles = list(
+            ProjectBlueprint.objects.filter(user=request.user).values_list('title', flat=True)[:20]
+        )
+        excluded_titles = list(dict.fromkeys((data.get('excluded_titles') or []) + saved_titles))
+
         result = generate_project_ideas(
             current_skills=current_skills,
             learn_skills=data.get('learn_skills') or [],
             target_role=target_role,
             experience_level=data.get('experience_level') or 'Entry Level',
             interests=data.get('interests') or [],
+            excluded_titles=excluded_titles,
         )
         AgentExecution.objects.create(
             user=request.user,
@@ -141,11 +147,18 @@ class AnswerAceQuestionView(APIView):
         data = serializer.validated_data
 
         profile, _ = CandidateProfile.objects.get_or_create(user=request.user)
+        previous_questions = list(
+            InterviewPracticeSession.objects.filter(
+                user=request.user,
+                category=data['category'],
+            ).values_list('question', flat=True)[:15]
+        )
         question = generate_interview_question(
             target_role=data['target_role'],
             category=data['category'],
             experience_level=data['experience_level'],
             candidate_skills=profile.skills or [],
+            excluded_questions=previous_questions,
         )
         session = InterviewPracticeSession.objects.create(
             user=request.user,
@@ -345,9 +358,16 @@ class NetworkMessageSendView(APIView):
         delivery = {'sent': True, 'delivery_mode': 'marked_sent'}
         if mode == 'email':
             try:
-                delivery = send_approved_network_email(recipient, subject, body)
-            except Exception as exc:
+                delivery = send_approved_network_email(
+                    recipient_email=recipient,
+                    subject=subject,
+                    body=body,
+                    html_body=request.data.get('html_body'),
+                )
+            except SMTPDeliveryError as exc:
                 return Response({'detail': str(exc)}, status=status.HTTP_400_BAD_REQUEST)
+            except Exception as exc:
+                return Response({'detail': f'Unexpected email error: {type(exc).__name__}'}, status=status.HTTP_502_BAD_GATEWAY)
 
         msg.status = NetworkMessage.Status.SENT
         msg.sent_at = timezone.now()
@@ -361,3 +381,12 @@ class NetworkMessageSendView(APIView):
             {'message': NetworkMessageSerializer(msg).data, 'delivery': delivery},
             status=status.HTTP_200_OK,
         )
+
+
+class NetworkSMTPStatusView(APIView):
+    """Verify configured SMTP connection without exposing credentials."""
+
+    permission_classes = [IsAuthenticated]
+
+    def get(self, request):
+        return Response(verify_smtp_connection(), status=status.HTTP_200_OK)
