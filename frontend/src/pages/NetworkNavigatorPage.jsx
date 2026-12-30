@@ -222,7 +222,7 @@ export default function NetworkNavigatorPage() {
       {error && <Alert type="error">{error}</Alert>}
       {success && <Alert type="success">{success}</Alert>}
 
-      <Card className="p-6 rounded-[24px] border-[#EAEAEA]">
+      <Card className="p-4 sm:p-6 rounded-[24px] border-[#EAEAEA]">
         <form onSubmit={handleDiscover} className="grid grid-cols-1 md:grid-cols-4 gap-4 items-end">
           <div>
             <label className="block text-xs font-semibold text-[#171717] mb-1.5">
@@ -263,7 +263,7 @@ export default function NetworkNavigatorPage() {
               <option value="Hiring Manager">Hiring Manager</option>
             </select>
           </div>
-          <Button type="submit" disabled={discovering} className="rounded-[14px]">
+          <Button type="submit" disabled={discovering} className="w-full md:w-auto rounded-[14px]">
             <Users className="w-4 h-4" />
             {discovering ? 'Searching...' : 'Find Contacts'}
           </Button>
@@ -315,20 +315,20 @@ export default function NetworkNavigatorPage() {
       )}
 
       {selectedContact && (
-        <Card className="p-6 rounded-[24px] space-y-4">
-          <div className="bg-[#111A14] text-white rounded-[20px] p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-            <div>
+        <Card className="p-4 sm:p-6 rounded-[24px] space-y-4">
+          <div className="bg-[#111A14] text-white rounded-[20px] p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <div className="min-w-0">
               <p className="text-xs text-[#A7F36B] font-semibold uppercase">Selected Contact</p>
-              <h3 className="text-base font-bold mt-0.5">
+              <h3 className="text-base font-bold mt-0.5 break-words">
                 {selectedContact.name} — {selectedContact.company}
               </h3>
               <p className="text-xs text-white/75">{selectedContact.job_title}</p>
             </div>
-            <div className="flex flex-wrap gap-2">
+            <div className="flex flex-col sm:flex-row gap-2 w-full sm:w-auto">
               <select
                 value={messageType}
                 onChange={(e) => setMessageType(e.target.value)}
-                className="rounded-[14px] bg-white text-[#171717] px-3 py-2 text-xs font-medium"
+                className="w-full sm:w-auto rounded-[14px] bg-white text-[#171717] px-3 py-2 text-xs font-medium min-h-[40px]"
               >
                 {MESSAGE_TYPES.map((t) => (
                   <option key={t.value} value={t.value}>
@@ -336,7 +336,13 @@ export default function NetworkNavigatorPage() {
                   </option>
                 ))}
               </select>
-              <Button type="button" size="sm" onClick={handleGenerateMessage} disabled={generating}>
+              <Button
+                type="button"
+                size="sm"
+                onClick={handleGenerateMessage}
+                disabled={generating}
+                className="w-full sm:w-auto"
+              >
                 <Mail className="w-4 h-4" />
                 {generating ? 'Drafting...' : 'Generate Message'}
               </Button>
@@ -386,12 +392,12 @@ export default function NetworkNavigatorPage() {
                 />
               </div>
 
-              <div className="flex flex-wrap justify-between items-center gap-2">
+              <div className="flex flex-col sm:flex-row sm:justify-between sm:items-center gap-3">
                 <Badge tone={activeMessage.status === 'sent' ? 'lime' : 'amber'}>
                   Status: {activeMessage.status}
                 </Badge>
-                <div className="flex flex-wrap gap-2">
-                  <Button type="button" variant="secondary" size="sm" onClick={handleCopy}>
+                <div className="flex flex-col sm:flex-row gap-2 w-full sm:w-auto">
+                  <Button type="button" variant="secondary" size="sm" onClick={handleCopy} className="w-full sm:w-auto">
                     {copied ? <Check className="w-4 h-4" /> : <Copy className="w-4 h-4" />}
                     {copied ? 'Copied' : 'Copy'}
                   </Button>
@@ -401,6 +407,7 @@ export default function NetworkNavigatorPage() {
                     size="sm"
                     disabled={sending}
                     onClick={() => handleSendApproved('manual')}
+                    className="w-full sm:w-auto"
                   >
                     Mark as Sent
                   </Button>
@@ -409,6 +416,7 @@ export default function NetworkNavigatorPage() {
                     size="sm"
                     disabled={sending}
                     onClick={() => handleSendApproved('email')}
+                    className="w-full sm:w-auto"
                   >
                     <Send className="w-4 h-4" />
                     {sending ? 'Sending...' : 'Approve & Send Email'}
@@ -420,7 +428,7 @@ export default function NetworkNavigatorPage() {
         </Card>
       )}
 
-      <Card className="p-6 rounded-[24px]">
+      <Card className="p-4 sm:p-6 rounded-[24px]">
         <h3 className="text-base font-bold text-[#171717] mb-3">
           Saved Contacts & Follow-Up Tracker
         </h3>
@@ -431,8 +439,56 @@ export default function NetworkNavigatorPage() {
             description="Search for contacts above and save them to manage outreach and follow-ups."
           />
         ) : (
-          <div className="overflow-x-auto">
-            <table className="min-w-full divide-y divide-[#EAEAEA] text-sm">
+          <>
+            {/* Mobile stacked cards */}
+            <div className="md:hidden space-y-3">
+              {savedContacts.map((c) => (
+                <div key={c.id} className="p-4 rounded-[16px] bg-[#F7F7F7] border border-[#EAEAEA] space-y-3">
+                  <div className="flex items-start justify-between gap-2">
+                    <div className="min-w-0">
+                      <p className="text-sm font-bold text-[#171717] truncate">{c.name}</p>
+                      <p className="text-xs text-[#858585] truncate">{c.job_title} • {c.company}</p>
+                    </div>
+                    <Button
+                      type="button"
+                      variant="secondary"
+                      size="sm"
+                      onClick={() => setSelectedContact(c)}
+                    >
+                      Draft
+                    </Button>
+                  </div>
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                    <select
+                      value={c.status}
+                      onChange={(e) => handleContactUpdate(c.id, { status: e.target.value })}
+                      aria-label={`Status for ${c.name}`}
+                      className="w-full rounded-lg border border-[#EAEAEA] px-2.5 py-2 text-xs bg-white min-h-[40px]"
+                    >
+                      <option value="saved">Saved</option>
+                      <option value="contacted">Contacted</option>
+                      <option value="replied">Replied</option>
+                      <option value="follow_up_due">Follow-Up Due</option>
+                    </select>
+                    <input
+                      type="date"
+                      value={c.follow_up_date || ''}
+                      aria-label={`Follow-up date for ${c.name}`}
+                      onChange={(e) =>
+                        handleContactUpdate(c.id, {
+                          follow_up_date: e.target.value || null,
+                        })
+                      }
+                      className="w-full rounded-lg border border-[#EAEAEA] px-2.5 py-2 text-xs bg-white min-h-[40px]"
+                    />
+                  </div>
+                </div>
+              ))}
+            </div>
+
+            {/* Desktop/Tablet table */}
+            <div className="hidden md:block overflow-x-auto">
+              <table className="min-w-full divide-y divide-[#EAEAEA] text-sm">
               <thead className="bg-[#F7F7F7] text-left text-xs font-semibold text-[#858585] uppercase">
                 <tr>
                   <th className="px-4 py-3">Contact</th>
@@ -488,7 +544,8 @@ export default function NetworkNavigatorPage() {
                 ))}
               </tbody>
             </table>
-          </div>
+            </div>
+          </>
         )}
       </Card>
     </div>

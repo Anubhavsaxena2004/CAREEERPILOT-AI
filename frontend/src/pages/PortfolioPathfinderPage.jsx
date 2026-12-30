@@ -186,7 +186,7 @@ export default function PortfolioPathfinderPage() {
       {error && <Alert type="error">{error}</Alert>}
       {success && <Alert type="success">{success}</Alert>}
 
-      <Card className="p-6 rounded-[24px] border-[#EAEAEA]">
+      <Card className="p-4 sm:p-6 rounded-[24px] border-[#EAEAEA]">
         <form onSubmit={handleGenerate} className="space-y-4">
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
             <div>
@@ -257,7 +257,7 @@ export default function PortfolioPathfinderPage() {
           </div>
 
           <div className="flex justify-end">
-            <Button type="submit" disabled={generating} className="rounded-[14px]">
+            <Button type="submit" disabled={generating} className="w-full sm:w-auto rounded-[14px]">
               <Sparkles className="w-4 h-4" />
               {generating ? 'Generating Project Ideas...' : 'Generate Project Ideas'}
             </Button>
@@ -322,19 +322,19 @@ export default function PortfolioPathfinderPage() {
 
       {selectedIdea && blueprint && (
         <div className="space-y-4">
-          <div className="bg-[#111A14] text-white rounded-[24px] p-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-            <div>
+          <div className="bg-[#111A14] text-white rounded-[24px] p-4 sm:p-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+            <div className="min-w-0">
               <Badge tone="lime" className="mb-2">Project Blueprint</Badge>
-              <h2 className="text-xl font-bold">{selectedIdea.title}</h2>
-              <p className="text-sm text-white/80 mt-1">{blueprint.overview}</p>
+              <h2 className="text-lg sm:text-xl font-bold break-words">{selectedIdea.title}</h2>
+              <p className="text-sm text-white/80 mt-1 break-words">{blueprint.overview}</p>
             </div>
-            <div className="flex flex-wrap gap-2 shrink-0">
+            <div className="flex flex-col sm:flex-row gap-2 shrink-0 w-full sm:w-auto">
               <Button
                 type="button"
                 variant="secondary"
                 size="sm"
                 onClick={handleCopyReadme}
-                className="rounded-[14px]"
+                className="w-full sm:w-auto rounded-[14px]"
               >
                 {copiedReadme ? <Check className="w-4 h-4" /> : <Copy className="w-4 h-4" />}
                 {copiedReadme ? 'Copied README' : 'Copy README'}
@@ -344,7 +344,7 @@ export default function PortfolioPathfinderPage() {
                 size="sm"
                 onClick={handleSaveProject}
                 disabled={saving}
-                className="rounded-[14px]"
+                className="w-full sm:w-auto rounded-[14px]"
               >
                 <Bookmark className="w-4 h-4" />
                 {saving ? 'Saving...' : 'Save Project'}
@@ -404,7 +404,7 @@ export default function PortfolioPathfinderPage() {
         </div>
       )}
 
-      <Card className="p-6 rounded-[24px]">
+      <Card className="p-4 sm:p-6 rounded-[24px]">
         <h3 className="text-base font-bold text-[#171717] mb-3">Saved Project Blueprints</h3>
         {savedProjects.length === 0 ? (
           <EmptyState

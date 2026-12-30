@@ -10,12 +10,14 @@ import {
   Layers,
   LayoutDashboard,
   LogOut,
+  Menu,
   MessageSquare,
   PanelLeftClose,
   PanelLeftOpen,
   Search,
   UserCircle,
   Users,
+  X,
 } from 'lucide-react';
 
 import { useAuth } from '../hooks/useAuth';
@@ -119,6 +121,7 @@ export default function Layout() {
   const [searchTerm, setSearchTerm] = useState('');
   const [pendingCount, setPendingCount] = useState(0);
   const [avatarMenuOpen, setAvatarMenuOpen] = useState(false);
+  const [mobileDrawerOpen, setMobileDrawerOpen] = useState(false);
   const avatarMenuRef = useRef(null);
 
   useEffect(() => {
@@ -165,13 +168,29 @@ export default function Layout() {
   }, [hasStoredPref]);
 
   useEffect(() => {
+    setMobileDrawerOpen(false);
+  }, [location.pathname]);
+
+  useEffect(() => {
+    if (!mobileDrawerOpen) return undefined;
+    const prevOverflow = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
+    return () => {
+      document.body.style.overflow = prevOverflow;
+    };
+  }, [mobileDrawerOpen]);
+
+  useEffect(() => {
     const handleClickOutside = (e) => {
       if (avatarMenuRef.current && !avatarMenuRef.current.contains(e.target)) {
         setAvatarMenuOpen(false);
       }
     };
     const handleEscape = (e) => {
-      if (e.key === 'Escape') setAvatarMenuOpen(false);
+      if (e.key === 'Escape') {
+        setAvatarMenuOpen(false);
+        setMobileDrawerOpen(false);
+      }
     };
     document.addEventListener('mousedown', handleClickOutside);
     window.addEventListener('keydown', handleEscape);
@@ -378,14 +397,25 @@ export default function Layout() {
 
       {/* Right Content Area: Slim Top Bar + Independently Scrollable Main */}
       <div className="flex-1 flex flex-col min-w-0 h-full overflow-hidden">
-        <header className="shrink-0 h-16 bg-white border-b border-[#EEEEEE] px-4 sm:px-6 lg:px-8 flex items-center justify-between gap-4 z-30">
-          <div className="min-w-0">
-            <p className="text-base sm:text-lg font-bold text-[#080808] truncate leading-tight">
-              {routeMeta.title}
-            </p>
-            <p className="text-xs text-[#777777] truncate">
-              {routeMeta.subtitle || `Welcome back, ${firstName}`}
-            </p>
+        <header className="shrink-0 h-16 bg-white border-b border-[#EEEEEE] px-3 sm:px-6 lg:px-8 flex items-center justify-between gap-3 z-30">
+          <div className="flex items-center gap-2.5 min-w-0">
+            <button
+              type="button"
+              onClick={() => setMobileDrawerOpen(true)}
+              aria-label="Open navigation menu"
+              aria-expanded={mobileDrawerOpen}
+              className="md:hidden p-2 rounded-[12px] text-[#080808] hover:bg-[#F8F8F8] min-w-[44px] min-h-[44px] flex items-center justify-center shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#080808]"
+            >
+              <Menu className="w-5 h-5" aria-hidden="true" />
+            </button>
+            <div className="min-w-0">
+              <p className="text-base sm:text-lg font-bold text-[#080808] truncate leading-tight">
+                {routeMeta.title}
+              </p>
+              <p className="text-xs text-[#777777] truncate">
+                {routeMeta.subtitle || `Welcome back, ${firstName}`}
+              </p>
+            </div>
           </div>
 
           <div className="flex items-center gap-3 shrink-0">
@@ -468,10 +498,123 @@ export default function Layout() {
           </div>
         </main>
 
+        {/* Mobile Navigation Drawer (< 768px) */}
+        {mobileDrawerOpen && (
+          <div className="md:hidden fixed inset-0 z-50 flex" role="dialog" aria-modal="true" aria-label="Mobile navigation drawer">
+            <div
+              className="fixed inset-0 bg-[#080808]/50 backdrop-blur-[1px]"
+              onClick={() => setMobileDrawerOpen(false)}
+            />
+            <div className="relative z-10 w-[280px] max-w-[85vw] h-full bg-white border-r border-[#EEEEEE] flex flex-col shadow-2xl">
+              <div className="flex items-center justify-between px-4 h-16 border-b border-[#EEEEEE] shrink-0">
+                <Link
+                  to="/dashboard"
+                  onClick={() => setMobileDrawerOpen(false)}
+                  className="flex items-center gap-2.5 min-w-0"
+                >
+                  <div className="w-9 h-9 rounded-[12px] bg-[#080808] flex items-center justify-center text-[#B4F87C] shrink-0">
+                    <Briefcase className="w-4 h-4" aria-hidden="true" />
+                  </div>
+                  <span className="font-bold text-[#080808] text-[15px] tracking-tight truncate">
+                    CareerPilot AI
+                  </span>
+                </Link>
+                <button
+                  type="button"
+                  onClick={() => setMobileDrawerOpen(false)}
+                  aria-label="Close navigation menu"
+                  className="p-2 rounded-[10px] text-[#777777] hover:text-[#080808] hover:bg-[#F8F8F8] min-w-[44px] min-h-[44px] flex items-center justify-center"
+                >
+                  <X className="w-5 h-5" aria-hidden="true" />
+                </button>
+              </div>
+
+              <div className="px-3 pt-3 pb-1 sm:hidden">
+                <form
+                  onSubmit={(e) => {
+                    handleTopSearch(e);
+                    setMobileDrawerOpen(false);
+                  }}
+                  className="relative"
+                >
+                  <Search
+                    className="w-4 h-4 text-[#777777] absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none"
+                    aria-hidden="true"
+                  />
+                  <input
+                    type="search"
+                    value={searchTerm}
+                    onChange={(e) => setSearchTerm(e.target.value)}
+                    placeholder="Search jobs..."
+                    aria-label="Search stored jobs"
+                    className="w-full pl-9 pr-3 py-2 rounded-[14px] bg-[#F8F8F8] border border-[#E5E5E5] text-sm text-[#080808] placeholder:text-[#888888] focus:bg-white focus:border-[#080808] focus:outline-none min-h-[42px]"
+                  />
+                </form>
+              </div>
+
+              <nav aria-label="Mobile drawer navigation" className="flex-1 min-h-0 overflow-y-auto px-3 py-3 space-y-4">
+                {NAV_GROUPS.map((group) => (
+                  <div key={group.id} className="space-y-1">
+                    {group.label && (
+                      <p className="px-3 text-[11px] font-semibold uppercase tracking-wider text-[#888888] mb-1">
+                        {group.label}
+                      </p>
+                    )}
+                    {group.items.map(({ to, label, icon: Icon, showBadge }) => (
+                      <NavLink
+                        key={to}
+                        to={to}
+                        onClick={() => setMobileDrawerOpen(false)}
+                        className={({ isActive }) =>
+                          `flex items-center justify-between px-3 py-2.5 rounded-[12px] text-sm font-medium min-h-[44px] transition-colors ${
+                            isActive
+                              ? 'bg-[#B4F87C] text-[#080808] font-semibold'
+                              : 'text-[#080808] hover:bg-[#F8F8F8]'
+                          }`
+                        }
+                      >
+                        <span className="flex items-center gap-3 min-w-0">
+                          <Icon className="w-4 h-4 shrink-0" aria-hidden="true" />
+                          <span className="truncate">{label}</span>
+                        </span>
+                        {showBadge && pendingCount > 0 && (
+                          <span className="px-2 py-0.5 rounded-full text-[11px] font-semibold bg-[#101010] text-[#B4F87C]">
+                            {pendingCount}
+                          </span>
+                        )}
+                      </NavLink>
+                    ))}
+                  </div>
+                ))}
+              </nav>
+
+              <div className="p-3 border-t border-[#EEEEEE] shrink-0 space-y-2 pb-[max(0.75rem,env(safe-area-inset-bottom))]">
+                <div className="px-2">
+                  <p className="text-xs font-semibold text-[#080808] truncate">
+                    {user?.name || 'Student'}
+                  </p>
+                  <p className="text-[11px] text-[#777777] truncate">{user?.email}</p>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setMobileDrawerOpen(false);
+                    handleLogout();
+                  }}
+                  className="w-full flex items-center gap-2.5 px-3 py-2 rounded-[12px] text-xs font-semibold text-[#080808] hover:bg-[#F8F8F8] min-h-[44px]"
+                >
+                  <LogOut className="w-4 h-4" aria-hidden="true" />
+                  <span>Sign out</span>
+                </button>
+              </div>
+            </div>
+          </div>
+        )}
+
         {/* Mobile Bottom Bar (< 768px) */}
         <nav
           aria-label="Mobile navigation"
-          className="md:hidden shrink-0 bg-white border-t border-[#EEEEEE] px-1 py-1 grid grid-cols-5 gap-1 z-30"
+          className="md:hidden shrink-0 bg-white border-t border-[#EEEEEE] px-1 py-1 pb-[max(0.25rem,env(safe-area-inset-bottom))] grid grid-cols-5 gap-1 z-30"
         >
           {MOBILE_BAR_ITEMS.map(({ to, label, icon: Icon, showBadge }) => (
             <NavLink

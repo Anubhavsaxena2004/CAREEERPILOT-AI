@@ -117,7 +117,7 @@ export default function AnswerAcePage() {
 
       {error && <Alert type="error">{error}</Alert>}
 
-      <Card className="p-6 rounded-[24px] border-[#EAEAEA]">
+      <Card className="p-4 sm:p-6 rounded-[24px] border-[#EAEAEA]">
         <form onSubmit={handleGenerateQuestion} className="grid grid-cols-1 md:grid-cols-4 gap-4 items-end">
           <div>
             <label className="block text-xs font-semibold text-[#171717] mb-1.5">
@@ -159,7 +159,7 @@ export default function AnswerAcePage() {
               <option value="Senior">Senior</option>
             </select>
           </div>
-          <Button type="submit" disabled={generating} className="rounded-[14px]">
+          <Button type="submit" disabled={generating} className="w-full md:w-auto rounded-[14px]">
             <Sparkles className="w-4 h-4" />
             {generating ? 'Generating...' : session ? 'New Question' : 'Generate Question'}
           </Button>
@@ -168,17 +168,17 @@ export default function AnswerAcePage() {
 
       {session ? (
         <div className="space-y-5">
-          <div className="bg-[#111A14] text-white rounded-[24px] p-6">
+          <div className="bg-[#111A14] text-white rounded-[24px] p-4 sm:p-6">
             <div className="flex flex-wrap items-center justify-between gap-2 mb-3">
               <Badge tone="lime">
                 {session.category} • {session.experience_level}
               </Badge>
               <span className="text-xs text-white/70">Attempts: {session.attempts_count}</span>
             </div>
-            <p className="text-base sm:text-lg font-semibold leading-relaxed">{session.question}</p>
+            <p className="text-base sm:text-lg font-semibold leading-relaxed break-words">{session.question}</p>
           </div>
 
-          <Card className="p-6 rounded-[24px]">
+          <Card className="p-4 sm:p-6 rounded-[24px]">
             <form onSubmit={handleEvaluate} className="space-y-4">
               <label className="block text-sm font-semibold text-[#171717]">
                 Your Answer
@@ -188,23 +188,24 @@ export default function AnswerAcePage() {
                 value={answer}
                 onChange={(e) => setAnswer(e.target.value)}
                 placeholder="Type your real experience or technical explanation here..."
-                className="w-full rounded-[16px] border border-[#EAEAEA] p-4 text-sm focus:border-[#287A3D] focus:outline-none"
+                className="w-full rounded-[16px] border border-[#EAEAEA] p-3.5 sm:p-4 text-sm focus:border-[#287A3D] focus:outline-none"
               />
-              <div className="flex flex-wrap justify-between items-center gap-3">
+              <div className="flex flex-col sm:flex-row sm:justify-between sm:items-center gap-3">
                 <span className="text-xs text-[#858585]">
                   AnswerAce never invents fake metrics or experiences — it refines your actual facts.
                 </span>
-                <div className="flex gap-2">
+                <div className="flex flex-col sm:flex-row gap-2 w-full sm:w-auto">
                   <Button
                     type="button"
                     variant="secondary"
                     size="sm"
                     onClick={() => handleGenerateQuestion()}
                     disabled={generating}
+                    className="w-full sm:w-auto"
                   >
                     <RefreshCw className="w-4 h-4" /> Another Question
                   </Button>
-                  <Button type="submit" disabled={evaluating} className="rounded-[14px]">
+                  <Button type="submit" disabled={evaluating} className="w-full sm:w-auto rounded-[14px]">
                     <CheckCircle2 className="w-4 h-4" />
                     {evaluating ? 'Evaluating...' : 'Evaluate My Answer'}
                   </Button>

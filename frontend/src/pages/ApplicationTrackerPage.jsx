@@ -121,7 +121,47 @@ export default function ApplicationTrackerPage() {
         />
       ) : (
         <Card className="overflow-hidden">
-          <div className="overflow-x-auto">
+          {/* Mobile stacked cards */}
+          <div className="md:hidden divide-y divide-[#EEEEEE]">
+            {applications.map((app) => (
+              <div key={app.id} className="p-4 space-y-2.5">
+                <div className="flex items-start justify-between gap-2">
+                  <div className="min-w-0">
+                    <p className="text-sm font-semibold text-[#080808] break-words">
+                      {app.opportunity_detail?.role}
+                    </p>
+                    <p className="text-xs text-[#777777] mt-0.5">
+                      {app.opportunity_detail?.company?.name} • {app.opportunity_detail?.location || 'Remote'}
+                    </p>
+                  </div>
+                  <Badge tone={STATUS_TONE[app.status] || 'slate'}>
+                    {app.status.replaceAll('_', ' ')}
+                  </Badge>
+                </div>
+                {app.opportunity_detail?.is_sample && (
+                  <Badge tone="amber">Demo Application</Badge>
+                )}
+                <select
+                  value={app.status}
+                  aria-label={`Update status for ${app.opportunity_detail?.role}`}
+                  onChange={(e) => handleStatusChange(app.id, e.target.value)}
+                  className="w-full rounded-[12px] border border-[#EEEEEE] px-3 py-2 text-xs bg-white min-h-[42px]"
+                >
+                  <option value="draft">Draft</option>
+                  <option value="ready_for_review">Ready for Review</option>
+                  <option value="pending">Pending</option>
+                  <option value="submitted">Applied</option>
+                  <option value="contacted">Contacted</option>
+                  <option value="interview">Interview</option>
+                  <option value="rejected">Rejected</option>
+                  <option value="offer">Offer</option>
+                </select>
+              </div>
+            ))}
+          </div>
+
+          {/* Desktop/Tablet table */}
+          <div className="hidden md:block overflow-x-auto">
             <table className="min-w-full divide-y divide-[#EEEEEE] text-sm">
               <thead className="bg-[#F8F8F8] text-left text-xs font-semibold text-[#777777] uppercase tracking-wider">
                 <tr>
