@@ -138,9 +138,6 @@ export default function ApplicationTrackerPage() {
                     {app.status.replaceAll('_', ' ')}
                   </Badge>
                 </div>
-                {app.opportunity_detail?.is_sample && (
-                  <Badge tone="amber">Demo Application</Badge>
-                )}
                 <select
                   value={app.status}
                   aria-label={`Update status for ${app.opportunity_detail?.role}`}
@@ -176,12 +173,7 @@ export default function ApplicationTrackerPage() {
                 {applications.map((app) => (
                   <tr key={app.id} className="hover:bg-[#F8F8F8]">
                     <td className="px-5 py-3.5 font-semibold text-[#080808]">
-                      <div className="flex items-center gap-2">
-                        <span>{app.opportunity_detail?.role}</span>
-                        {app.opportunity_detail?.is_sample && (
-                          <Badge tone="amber">Demo Application</Badge>
-                        )}
-                      </div>
+                      <span>{app.opportunity_detail?.role}</span>
                     </td>
                     <td className="px-5 py-3.5 text-[#777777]">
                       {app.opportunity_detail?.company?.name}

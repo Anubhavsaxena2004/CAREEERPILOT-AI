@@ -187,7 +187,6 @@ export default function OpportunityDetailsPage() {
           <div className="space-y-1.5 min-w-0">
             <div className="flex flex-wrap items-center gap-2">
               <h1 className="text-2xl font-bold text-[#080808]">{opportunity.role}</h1>
-              {opportunity.is_sample && <Badge tone="amber">Demo Opportunity</Badge>}
             </div>
             <div className="flex flex-wrap items-center gap-3 text-sm text-[#777777]">
               <span className="font-semibold text-[#24752C]">{opportunity.company?.name}</span>
@@ -309,7 +308,6 @@ export default function OpportunityDetailsPage() {
                   <p className="text-sm text-[#777777] mt-1">{matchResult.explanation}</p>
                 </div>
                 <div className="flex items-center gap-2">
-                  {opportunity.is_sample && <Badge tone="amber">Illustrative demo score</Badge>}
                   <Badge tone={matchResult.score >= 60 ? 'lime' : 'emerald'}>
                     {matchResult.score}% Match
                   </Badge>

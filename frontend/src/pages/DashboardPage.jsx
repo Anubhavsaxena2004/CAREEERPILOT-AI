@@ -205,8 +205,6 @@ export default function DashboardPage() {
     );
   }
 
-  const isDemoMode = user?.email === 'demo@careerpilot.ai';
-
   const hasResumeOrProfile =
     (profile?.skills || []).length > 0 ||
     (profile?.education || []).length > 0 ||
@@ -303,14 +301,6 @@ export default function DashboardPage() {
 
   return (
     <div className="space-y-8">
-      {/* 1. Compact Demo Mode Banner */}
-      {isDemoMode && (
-        <Alert type="info">
-          <strong>Demo Mode:</strong> Exploring seeded companies, sample opportunities, and
-          illustrative match scores. Nothing is sent automatically.
-        </Alert>
-      )}
-
       {/* New User State vs Active Workspace State */}
       {isNewUser ? (
         <section aria-labelledby="setup-checklist-heading">
@@ -500,11 +490,6 @@ export default function DashboardPage() {
                                 {chip}
                               </span>
                             ))}
-                            {opp.is_sample && (
-                              <span className="px-2.5 py-0.5 rounded-full text-xs font-medium bg-white/10 text-[#B4F87C] border border-white/15">
-                                Illustrative demo score
-                              </span>
-                            )}
                           </div>
                         )}
 

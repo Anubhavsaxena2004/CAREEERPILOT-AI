@@ -126,7 +126,7 @@ describe('DashboardPage', () => {
     expect(screen.getByText('Backend Intern Inquiry')).toBeInTheDocument();
     expect(screen.getByText('Backend Intern')).toBeInTheDocument();
     expect(screen.getByText('88% Match')).toBeInTheDocument();
-    expect(screen.getByText('Illustrative demo score')).toBeInTheDocument();
+    expect(screen.queryByText('Illustrative demo score')).not.toBeInTheDocument();
 
     fireEvent.click(screen.getByRole('button', { name: /why/i }));
     expect(screen.getByText(/Evaluated 4 opportunity record/i)).toBeInTheDocument();

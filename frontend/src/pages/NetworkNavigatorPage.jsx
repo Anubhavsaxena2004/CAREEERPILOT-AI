@@ -196,18 +196,15 @@ export default function NetworkNavigatorPage() {
         title="Network Navigator"
         description="Identify relevant contacts, draft personalized referral/recruiter messages, and track follow-ups."
         actions={
-          <div className="flex flex-wrap items-center gap-2">
-            <Button
-              type="button"
-              variant="secondary"
-              size="sm"
-              onClick={handleCheckSmtp}
-              disabled={checkingSmtp}
-            >
-              {checkingSmtp ? 'Checking SMTP...' : 'Verify Gmail SMTP'}
-            </Button>
-            <Badge tone="amber">Curated Demo Contacts — Ethical Outreach</Badge>
-          </div>
+          <Button
+            type="button"
+            variant="secondary"
+            size="sm"
+            onClick={handleCheckSmtp}
+            disabled={checkingSmtp}
+          >
+            {checkingSmtp ? 'Checking SMTP...' : 'Verify Gmail SMTP'}
+          </Button>
         }
       />
 
@@ -291,7 +288,7 @@ export default function NetworkNavigatorPage() {
                       {c.job_title} • {c.company}
                     </p>
                   </div>
-                  <Badge tone="amber">Demo Contact</Badge>
+                  <Badge tone="slate">{c.contact_type}</Badge>
                 </div>
                 {c.shared_connection && (
                   <p className="text-xs text-[#171717] mt-2">
