@@ -23,6 +23,7 @@ import { fuzzyScoreText } from '../utils/fuzzySearch';
 export default function OpportunityListingPage() {
   const [searchParams, setSearchParams] = useSearchParams();
   const initialQ = searchParams.get('q') || '';
+  const initialSource = searchParams.get('source') || 'sample';
 
   const [opportunities, setOpportunities] = useState([]);
   const [loading, setLoading] = useState(true);
@@ -33,7 +34,7 @@ export default function OpportunityListingPage() {
 
   const [query, setQuery] = useState(initialQ);
   const [locationFilter, setLocationFilter] = useState('');
-  const [source, setSource] = useState('sample');
+  const [source, setSource] = useState(initialSource);
   const [selectedCompanies, setSelectedCompanies] = useState([]);
   const [selectedWorkMode, setSelectedWorkMode] = useState('any');
   const [selectedExperience, setSelectedExperience] = useState('any');
@@ -64,9 +65,28 @@ export default function OpportunityListingPage() {
 
   useEffect(() => {
     const qParam = searchParams.get('q') || '';
+    const sourceParam = searchParams.get('source') || '';
     setQuery(qParam);
-    fetchList(qParam ? { q: qParam } : {});
+    if (sourceParam) setSource(sourceParam);
+    const params = {};
+    if (qParam) params.q = qParam;
+    if (sourceParam === 'sample') params.source = 'sample';
+    fetchList(params);
   }, [searchParams, fetchList]);
+
+  const handleProviderChange = (nextSource) => {
+    setSource(nextSource);
+    setError('');
+    setMessage('');
+    const nextParams = new URLSearchParams(searchParams);
+    nextParams.set('source', nextSource);
+    setSearchParams(nextParams, { replace: true });
+    if (nextSource === 'sample') {
+      const listParams = { source: 'sample' };
+      if (query.trim()) listParams.q = query.trim();
+      fetchList(listParams);
+    }
+  };
 
   const runDiscovery = async (overrideQuery) => {
     const activeQuery = typeof overrideQuery === 'string' ? overrideQuery : query;
@@ -75,6 +95,14 @@ export default function OpportunityListingPage() {
     setMessage('');
     setSelectedCompanies([]);
     try {
+      if (source === 'sample') {
+        const listParams = { source: 'sample' };
+        if (activeQuery.trim()) listParams.q = activeQuery.trim();
+        const rows = await fetchList(listParams);
+        setMessage(`Loaded ${rows.length} stored sample opportunity record(s).`);
+        return;
+      }
+
       const payload = {
         sources: [source],
         location: locationFilter,
@@ -428,7 +456,7 @@ export default function OpportunityListingPage() {
 
             <select
               value={source}
-              onChange={(e) => setSource(e.target.value)}
+              onChange={(e) => handleProviderChange(e.target.value)}
               aria-label="Discovery provider"
               className="flex-1 rounded-[12px] border border-[#E5E5E5] px-3 py-2 text-sm bg-white text-[#080808] focus:border-[#080808] focus:outline-none min-h-[40px]"
             >

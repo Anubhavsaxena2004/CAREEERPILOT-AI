@@ -38,6 +38,18 @@ def discover_and_store_opportunities(
     query_params = agent.plan(preferred_roles, skills, location)
     selected_sources = sources or LIVE_SOURCES
 
+    if selected_sources == ['sample']:
+        existing_samples = list(
+            Opportunity.objects.select_related('company')
+            .filter(source__in=['sample', 'demo'])[:limit]
+        )
+        if existing_samples:
+            return {
+                'opportunities': existing_samples,
+                'provider_errors': {},
+                'query_params': query_params,
+            }
+
     raw_items: list[dict] = []
     provider_errors: dict[str, str] = {}
 

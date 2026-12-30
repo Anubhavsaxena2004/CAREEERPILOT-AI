@@ -75,7 +75,12 @@ class OpportunityListView(APIView):
         if location:
             queryset = queryset.filter(location__icontains=location)
         if source:
-            queryset = queryset.filter(source__iexact=source)
+            if source.lower() == 'sample':
+                queryset = queryset.filter(
+                    Q(source__iexact='sample') | Q(source__iexact='demo')
+                )
+            else:
+                queryset = queryset.filter(source__iexact=source)
         if company:
             queryset = queryset.filter(company__name__icontains=company)
 
