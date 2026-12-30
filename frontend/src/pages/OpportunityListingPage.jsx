@@ -28,6 +28,7 @@ export default function OpportunityListingPage() {
   const [loading, setLoading] = useState(true);
   const [searching, setSearching] = useState(false);
   const [error, setError] = useState('');
+  const [failedAction, setFailedAction] = useState('list');
   const [message, setMessage] = useState('');
 
   const [query, setQuery] = useState(initialQ);
@@ -53,6 +54,7 @@ export default function OpportunityListingPage() {
       setOpportunities(rows);
       return rows;
     } catch (err) {
+      setFailedAction('list');
       setError(extractErrorMessage(err, 'Failed to load opportunities.'));
       return [];
     } finally {
@@ -93,8 +95,12 @@ export default function OpportunityListingPage() {
       if (fetched.length === 0 && Array.isArray(data.opportunities) && data.opportunities.length > 0) {
         setOpportunities(data.opportunities);
       }
-      if (problem) setError(`${source}: ${problem}`);
+      if (problem) {
+        setFailedAction('discover');
+        setError(`${source}: ${problem}`);
+      }
     } catch (err) {
+      setFailedAction('discover');
       setError(extractErrorMessage(err, 'Opportunity search failed.'));
     } finally {
       setSearching(false);
@@ -434,7 +440,7 @@ export default function OpportunityListingPage() {
               <option value="jooble">Jooble (Live, API key)</option>
             </select>
 
-            <Button type="submit" disabled={searching}>
+            <Button type="submit" disabled={searching} className="w-full sm:w-auto">
               <Compass className="w-4 h-4" aria-hidden="true" />
               <span>{searching ? 'Searching...' : 'Discover'}</span>
             </Button>
@@ -442,7 +448,14 @@ export default function OpportunityListingPage() {
         </Card>
 
         {error && (
-          <Alert type="error" onRetry={() => fetchList(query ? { q: query } : {})}>
+          <Alert
+            type="error"
+            onRetry={() =>
+              failedAction === 'discover'
+                ? runDiscovery(query)
+                : fetchList(query ? { q: query } : {})
+            }
+          >
             {error}
           </Alert>
         )}

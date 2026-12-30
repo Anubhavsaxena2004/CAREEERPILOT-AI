@@ -87,6 +87,22 @@ async def run_discovery(
                     location=request.location,
                     limit=25,
                 )
+        except httpx.HTTPStatusError as exc:
+            status_code = exc.response.status_code
+            logger.warning(
+                "Job source %s failed for query %r (HTTP %s).",
+                source.name,
+                query,
+                status_code,
+            )
+            errors.append(
+                SourceError(
+                    source=source.name,
+                    query=query,
+                    error=f"Provider returned HTTP {status_code}.",
+                )
+            )
+            return []
         except (
             httpx.HTTPError,
             ProviderUnavailable,
