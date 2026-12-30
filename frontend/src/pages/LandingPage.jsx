@@ -27,7 +27,6 @@ const SUPPORTED_ECOSYSTEM = [
   'Greenhouse',
   'Adzuna',
   'Jooble',
-  'Remotive',
   'Arbeitnow',
   'PyMuPDF',
 ];
@@ -46,7 +45,7 @@ const WORKFLOW_STEPS = [
     agent: 'DiscoveryAgent',
     title: 'Discover roles & compute evidence-based matches',
     description:
-      'Search across Greenhouse boards, Adzuna, Jooble, Remotive, and Arbeitnow. Duplicate postings are removed and every role is scored against your actual skills with clear gaps.',
+      'Search across Greenhouse boards, Adzuna, Jooble, and Arbeitnow. Duplicate postings are removed and every role is scored against your actual skills with clear gaps.',
     illustration: MatchVectorIllustration,
   },
   {

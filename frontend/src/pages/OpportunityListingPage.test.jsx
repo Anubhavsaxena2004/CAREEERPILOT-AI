@@ -71,16 +71,17 @@ describe('OpportunityListingPage discovery', () => {
       </MemoryRouter>
     );
 
-    fireEvent.change(screen.getByRole('combobox'), { target: { value: 'remotive' } });
+    fireEvent.change(screen.getByRole('combobox'), { target: { value: 'arbeitnow' } });
     fireEvent.click(screen.getByRole('button', { name: 'Discover' }));
 
     expect(await screen.findByText('Full Stack Web Developer')).toBeInTheDocument();
     expect(opportunityService.search).toHaveBeenCalledWith({
-      sources: ['remotive'],
+      sources: ['arbeitnow'],
       location: '',
       limit: 10,
       preferred_roles: ['web development'],
     });
+    expect(screen.getByRole('button', { name: 'Discover' })).not.toBeDisabled();
   });
 
   it('uses fuzzy matching to find roles even with spelling mistakes in search query', async () => {

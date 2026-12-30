@@ -24,7 +24,7 @@
 | Feature | Route | Description |
 | --- | --- | --- |
 | **Dashboard** | `/dashboard` | Personalized mission control showing application metrics, discovered jobs, pending approvals, top match cards, and recent agent activity. |
-| **Opportunities** | `/opportunities` | Discover roles from supported job providers (Greenhouse, Adzuna, Jooble, Remotive, Arbeitnow, plus clearly labeled demo/sample data), filter listings, inspect company research, and compute evidence-based match scores. |
+| **Opportunities** | `/opportunities` | Discover roles from supported job providers (Greenhouse, Adzuna, Jooble, Arbeitnow, plus clearly labeled demo/sample data), filter listings, inspect company research, and compute evidence-based match scores. |
 | **Applications** | `/applications` | Track application statuses (`draft`, `ready_for_review`, `pending`, `submitted`, `contacted`, `interview`, `rejected`, `offer`) with duplicate prevention. |
 | **Approvals** | `/approvals` | Review AI-generated outreach drafts and application autofill field mappings before any action is taken. |
 | **Portfolio Pathfinder** | `/pathfinder` | Generates 3–5 personalized, non-repetitive project ideas from your skills and target role, plus detailed engineering blueprints (roadmap, milestones, DB schema, portfolio summary, and copyable `README.md` starter). |

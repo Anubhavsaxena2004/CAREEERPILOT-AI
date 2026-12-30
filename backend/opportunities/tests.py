@@ -48,12 +48,12 @@ class OpportunitiesAndMatchingAPITests(APITestCase):
         mock_get.return_value.status_code = 200
         mock_get.return_value.raise_for_status = lambda: None
         mock_get.return_value.json.return_value = {
-            'jobs': [
+            'data': [
                 {
                     'company_name': 'LiveCorp',
                     'title': 'Python Backend Intern',
                     'description': '<p>Work with Python, Django, and Docker.</p>',
-                    'candidate_required_location': 'Remote',
+                    'location': 'Remote',
                     'tags': ['python', 'django'],
                     'url': 'https://livecorp.example.com/jobs/1',
                 }
@@ -61,14 +61,14 @@ class OpportunitiesAndMatchingAPITests(APITestCase):
         }
 
         search_url = reverse('opportunities-search')
-        res = self.client.post(search_url, {'sources': ['remotive']}, format='json')
+        res = self.client.post(search_url, {'sources': ['arbeitnow']}, format='json')
         self.assertEqual(res.status_code, status.HTTP_200_OK)
         self.assertEqual(res.data['count'], 1)
         self.assertFalse(res.data['opportunities'][0]['is_sample'])
-        self.assertEqual(res.data['opportunities'][0]['source'], 'remotive')
+        self.assertEqual(res.data['opportunities'][0]['source'], 'arbeitnow')
 
         list_url = reverse('opportunities-list')
-        filtered = self.client.get(list_url, {'q': 'Python', 'source': 'remotive'})
+        filtered = self.client.get(list_url, {'q': 'Python', 'source': 'arbeitnow'})
         self.assertEqual(filtered.status_code, status.HTTP_200_OK)
         self.assertEqual(filtered.data['count'], 1)
 

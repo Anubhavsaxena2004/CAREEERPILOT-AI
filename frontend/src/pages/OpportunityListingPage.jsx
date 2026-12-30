@@ -39,10 +39,11 @@ export default function OpportunityListingPage() {
   const [selectedWorkMode, setSelectedWorkMode] = useState('any');
   const [selectedExperience, setSelectedExperience] = useState('any');
   const [mobileFilterOpen, setMobileFilterOpen] = useState(false);
-  const activeRequestIdRef = useRef(0);
+  const activeListIdRef = useRef(0);
+  const activeSearchIdRef = useRef(0);
 
   const fetchList = useCallback(async (params = {}) => {
-    const reqId = ++activeRequestIdRef.current;
+    const reqId = ++activeListIdRef.current;
     setLoading(true);
     setError('');
     try {
@@ -54,17 +55,17 @@ export default function OpportunityListingPage() {
         const allData = await opportunityService.list(scopedParams);
         rows = allData.results || [];
       }
-      if (reqId !== activeRequestIdRef.current) return [];
+      if (reqId !== activeListIdRef.current) return [];
       setOpportunities(rows);
       return rows;
     } catch (err) {
-      if (reqId !== activeRequestIdRef.current) return [];
+      if (reqId !== activeListIdRef.current) return [];
       setOpportunities([]);
       setFailedAction('list');
       setError(extractErrorMessage(err, 'Failed to load opportunities.'));
       return [];
     } finally {
-      if (reqId === activeRequestIdRef.current) {
+      if (reqId === activeListIdRef.current) {
         setLoading(false);
       }
     }
@@ -92,9 +93,10 @@ export default function OpportunityListingPage() {
   };
 
   const runDiscovery = async (overrideQuery) => {
+    if (searching) return;
     const activeQuery = typeof overrideQuery === 'string' ? overrideQuery : query;
     const activeSource = source;
-    const reqId = ++activeRequestIdRef.current;
+    const searchReqId = ++activeSearchIdRef.current;
     setSearching(true);
     setError('');
     setMessage('');
@@ -104,7 +106,7 @@ export default function OpportunityListingPage() {
         const listParams = { source: 'sample' };
         if (activeQuery.trim()) listParams.q = activeQuery.trim();
         const rows = await fetchList(listParams);
-        if (reqId === activeRequestIdRef.current) {
+        if (searchReqId === activeSearchIdRef.current) {
           setMessage(`Loaded ${rows.length} stored sample opportunity record(s).`);
         }
         return;
@@ -120,7 +122,7 @@ export default function OpportunityListingPage() {
       }
 
       const data = await opportunityService.search(payload);
-      if (reqId !== activeRequestIdRef.current) return;
+      if (searchReqId !== activeSearchIdRef.current) return;
 
       const problem = data.provider_errors?.[activeSource];
       if (problem && data.count === 0) {
@@ -135,6 +137,7 @@ export default function OpportunityListingPage() {
       }
 
       const fetched = await fetchList({ q: activeQuery, source: activeSource });
+      if (searchReqId !== activeSearchIdRef.current) return;
       if (fetched.length === 0 && Array.isArray(data.opportunities) && data.opportunities.length > 0) {
         setOpportunities(data.opportunities);
       }
@@ -143,12 +146,12 @@ export default function OpportunityListingPage() {
         setError(`${activeSource}: ${problem}`);
       }
     } catch (err) {
-      if (reqId !== activeRequestIdRef.current) return;
+      if (searchReqId !== activeSearchIdRef.current) return;
       setOpportunities([]);
       setFailedAction('discover');
       setError(extractErrorMessage(err, 'Opportunity search failed.'));
     } finally {
-      if (reqId === activeRequestIdRef.current) {
+      if (searchReqId === activeSearchIdRef.current) {
         setSearching(false);
       }
     }
@@ -487,7 +490,6 @@ export default function OpportunityListingPage() {
               className="flex-1 rounded-[12px] border border-[#E5E5E5] px-3 py-2 text-sm bg-white text-[#080808] focus:border-[#080808] focus:outline-none min-h-[40px]"
             >
               <option value="sample">Sample Provider (Offline)</option>
-              <option value="remotive">Remotive (Live, no key needed)</option>
               <option value="arbeitnow">Arbeitnow (Live, no key needed)</option>
               <option value="greenhouse">Greenhouse (Live, no key needed)</option>
               <option value="adzuna">Adzuna (Live, API key)</option>

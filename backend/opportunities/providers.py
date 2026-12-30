@@ -58,39 +58,6 @@ def _strip_html(raw_html: str) -> str:
     return re.sub(r'\s+', ' ', text).strip()
 
 
-def fetch_remotive_opportunities(roles: list[str], skills: list[str], limit: int = 10) -> list[dict]:
-    """Fetch live remote jobs from Remotive public API."""
-    url = os.getenv('REMOTIVE_API_URL', 'https://remotive.com/api/remote-jobs')
-    search_term = ' '.join(roles[:1] or skills[:2]).strip()
-    params = {'limit': limit}
-    if search_term:
-        params['search'] = search_term
-
-    response = requests.get(url, params=params, timeout=10)
-    response.raise_for_status()
-    jobs = response.json().get('jobs', [])[:limit]
-
-    results = []
-    for job in jobs:
-        description = _strip_html(job.get('description', ''))[:2000]
-        tags = [str(t).strip().lower() for t in (job.get('tags') or []) if str(t).strip()]
-        reqs = sorted(set(tags) | set(extract_keywords_from_text(description)))
-        results.append(
-            {
-                'company_name': (job.get('company_name') or 'Unknown Company').strip(),
-                'company_website': '',
-                'role': (job.get('title') or 'Untitled Role').strip(),
-                'description': description,
-                'location': (job.get('candidate_required_location') or 'Remote').strip(),
-                'requirements': reqs,
-                'application_url': (job.get('url') or '').strip(),
-                'source': 'remotive',
-                'is_sample': False,
-            }
-        )
-    return results
-
-
 def fetch_arbeitnow_opportunities(roles: list[str], skills: list[str], limit: int = 10) -> list[dict]:
     """Fetch live jobs from Arbeitnow public job board API."""
     url = os.getenv('ARBEITNOW_API_URL', 'https://www.arbeitnow.com/api/job-board-api')
@@ -133,7 +100,6 @@ def fetch_sample_opportunities(roles: list[str], skills: list[str], limit: int =
 
 
 PROVIDER_REGISTRY = {
-    'remotive': fetch_remotive_opportunities,
     'arbeitnow': fetch_arbeitnow_opportunities,
     'sample': fetch_sample_opportunities,
 }

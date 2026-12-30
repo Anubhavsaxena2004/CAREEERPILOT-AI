@@ -17,7 +17,7 @@ if str(PROJECT_ROOT) not in sys.path:
 
 from ai_engine.agents.discovery_agent import DiscoveryAgent  # noqa: E402
 
-LIVE_SOURCES = [*DiscoveryAgent.SOURCE_NAMES, 'remotive', 'arbeitnow']
+LIVE_SOURCES = [*DiscoveryAgent.SOURCE_NAMES, 'arbeitnow']
 
 
 def _matches_location(item: dict, location: str) -> bool:
