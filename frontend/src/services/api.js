@@ -96,9 +96,12 @@ export const authService = {
 };
 
 export const resumeService = {
-  upload: (file) => {
+  upload: (file, { preview = false } = {}) => {
     const formData = new FormData();
     formData.append('file', file);
+    if (preview) {
+      formData.append('preview', 'true');
+    }
     return apiClient
       .post('/resume/upload/', formData, {
         headers: { 'Content-Type': 'multipart/form-data' },

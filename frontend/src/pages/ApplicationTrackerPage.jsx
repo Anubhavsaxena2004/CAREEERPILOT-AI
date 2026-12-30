@@ -1,4 +1,5 @@
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
+import { useSearchParams } from 'react-router-dom';
 import { ClipboardCheck } from 'lucide-react';
 
 import {
@@ -6,19 +7,18 @@ import {
   Badge,
   Card,
   EmptyState,
-  LoadingSpinner,
-  PageHeader,
+  SkeletonCard,
 } from '../components/UI';
 import { applicationService, extractErrorMessage } from '../services/api';
 
 const STATUS_OPTIONS = [
   { value: 'all', label: 'All' },
+  { value: 'ready_for_review', label: 'Ready for Review' },
   { value: 'submitted', label: 'Applied' },
   { value: 'pending', label: 'Pending' },
   { value: 'contacted', label: 'Contacted' },
   { value: 'interview', label: 'Interview' },
   { value: 'rejected', label: 'Rejected' },
-  { value: 'ready_for_review', label: 'Ready for Review' },
   { value: 'draft', label: 'Draft' },
   { value: 'offer', label: 'Offer' },
 ];
@@ -27,20 +27,28 @@ const STATUS_TONE = {
   draft: 'slate',
   ready_for_review: 'amber',
   pending: 'amber',
-  submitted: 'indigo',
+  submitted: 'emerald',
   contacted: 'sky',
-  interview: 'emerald',
+  interview: 'lime',
   rejected: 'rose',
-  offer: 'emerald',
+  offer: 'lime',
 };
 
 export default function ApplicationTrackerPage() {
+  const [searchParams, setSearchParams] = useSearchParams();
+  const initialStatus = searchParams.get('status') || 'all';
+
   const [applications, setApplications] = useState([]);
-  const [selectedStatus, setSelectedStatus] = useState('all');
+  const [selectedStatus, setSelectedStatus] = useState(initialStatus);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
 
-  const loadApplications = async (statusFilter = selectedStatus) => {
+  useEffect(() => {
+    const param = searchParams.get('status') || 'all';
+    setSelectedStatus(param);
+  }, [searchParams]);
+
+  const loadApplications = useCallback(async (statusFilter = selectedStatus) => {
     setLoading(true);
     setError('');
     try {
@@ -52,45 +60,50 @@ export default function ApplicationTrackerPage() {
     } finally {
       setLoading(false);
     }
-  };
+  }, [selectedStatus]);
 
   useEffect(() => {
     loadApplications(selectedStatus);
-  }, [selectedStatus]);
+  }, [selectedStatus, loadApplications]);
+
+  const handleFilterSelect = (statusValue) => {
+    setSelectedStatus(statusValue);
+    if (statusValue === 'all') {
+      setSearchParams({}, { replace: true });
+    } else {
+      setSearchParams({ status: statusValue }, { replace: true });
+    }
+  };
 
   const handleStatusChange = async (appId, newStatus) => {
     setError('');
     try {
       await applicationService.updateStatus(appId, newStatus);
       await loadApplications(selectedStatus);
+      window.dispatchEvent(new Event('careerpilot:approvals-updated'));
     } catch (err) {
       setError(extractErrorMessage(err, 'Failed to update application status.'));
     }
   };
 
   return (
-    <div>
-      <PageHeader
-        title="Application Tracker"
-        description="Track your applications and interview progress stored in SQLite."
-      />
-
+    <div className="space-y-5">
       {error && (
-        <Alert type="error" className="mb-4">
+        <Alert type="error" onRetry={() => loadApplications(selectedStatus)}>
           {error}
         </Alert>
       )}
 
-      <div className="flex flex-wrap gap-2 mb-5">
+      <div className="flex flex-wrap gap-2">
         {STATUS_OPTIONS.map((opt) => (
           <button
             key={opt.value}
             type="button"
-            onClick={() => setSelectedStatus(opt.value)}
-            className={`px-3 py-1.5 rounded-lg text-xs font-medium border transition-colors ${
+            onClick={() => handleFilterSelect(opt.value)}
+            className={`px-3 py-1.5 rounded-full text-xs font-semibold border transition-colors min-h-[30px] ${
               selectedStatus === opt.value
-                ? 'bg-indigo-600 text-white border-indigo-600'
-                : 'bg-white text-slate-600 border-slate-200 hover:bg-slate-50'
+                ? 'bg-[#B4F87C] text-[#080808] border-[#B4F87C]'
+                : 'bg-white text-[#777777] border-[#EEEEEE] hover:text-[#080808] hover:bg-[#F8F8F8]'
             }`}
           >
             {opt.label}
@@ -99,18 +112,18 @@ export default function ApplicationTrackerPage() {
       </div>
 
       {loading ? (
-        <LoadingSpinner label="Loading tracked applications..." />
+        <SkeletonCard lines={5} />
       ) : applications.length === 0 ? (
         <EmptyState
           icon={ClipboardCheck}
           title="No tracked applications"
-          description="Use Application Autofill Review to prepare and track your first application."
+          description="Use Approvals -> Autofill to prepare and track your first application."
         />
       ) : (
         <Card className="overflow-hidden">
           <div className="overflow-x-auto">
-            <table className="min-w-full divide-y divide-slate-200 text-sm">
-              <thead className="bg-slate-50 text-left text-xs font-medium text-slate-500 uppercase tracking-wider">
+            <table className="min-w-full divide-y divide-[#EEEEEE] text-sm">
+              <thead className="bg-[#F8F8F8] text-left text-xs font-semibold text-[#777777] uppercase tracking-wider">
                 <tr>
                   <th className="px-5 py-3">Role</th>
                   <th className="px-5 py-3">Company</th>
@@ -119,10 +132,10 @@ export default function ApplicationTrackerPage() {
                   <th className="px-5 py-3">Update Status</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-slate-100 bg-white">
+              <tbody className="divide-y divide-[#EEEEEE] bg-white">
                 {applications.map((app) => (
-                  <tr key={app.id} className="hover:bg-slate-50">
-                    <td className="px-5 py-3.5 font-medium text-slate-900">
+                  <tr key={app.id} className="hover:bg-[#F8F8F8]">
+                    <td className="px-5 py-3.5 font-semibold text-[#080808]">
                       <div className="flex items-center gap-2">
                         <span>{app.opportunity_detail?.role}</span>
                         {app.opportunity_detail?.is_sample && (
@@ -130,22 +143,23 @@ export default function ApplicationTrackerPage() {
                         )}
                       </div>
                     </td>
-                    <td className="px-5 py-3.5 text-slate-600">
+                    <td className="px-5 py-3.5 text-[#777777]">
                       {app.opportunity_detail?.company?.name}
                     </td>
-                    <td className="px-5 py-3.5 text-slate-500">
+                    <td className="px-5 py-3.5 text-[#777777]">
                       {app.opportunity_detail?.location || 'Remote'}
                     </td>
                     <td className="px-5 py-3.5">
                       <Badge tone={STATUS_TONE[app.status] || 'slate'}>
-                        {app.status.replace('_', ' ')}
+                        {app.status.replaceAll('_', ' ')}
                       </Badge>
                     </td>
                     <td className="px-5 py-3.5">
                       <select
                         value={app.status}
                         onChange={(e) => handleStatusChange(app.id, e.target.value)}
-                        className="rounded-md border border-slate-300 px-2 py-1 text-xs bg-white focus:border-indigo-500 focus:outline-none"
+                        aria-label={`Update status for ${app.opportunity_detail?.role}`}
+                        className="rounded-[10px] border border-[#E5E5E5] px-2.5 py-1.5 text-xs bg-white text-[#080808] focus:border-[#080808] focus:outline-none min-h-[32px]"
                       >
                         <option value="draft">Draft</option>
                         <option value="ready_for_review">Ready for Review</option>

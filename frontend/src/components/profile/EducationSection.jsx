@@ -56,11 +56,13 @@ export default function EducationSection({ items, onChange }) {
   return (
     <Card className="p-6">
       <div className="flex flex-wrap items-center justify-between gap-3 mb-4">
-        <div className="flex items-center gap-2">
-          <GraduationCap className="w-5 h-5 text-indigo-600" />
+        <div className="flex items-center gap-2.5">
+          <div className="w-8 h-8 rounded-[10px] bg-[#EAF9E1] text-[#245C28] flex items-center justify-center">
+            <GraduationCap className="w-4 h-4" />
+          </div>
           <div>
-            <h3 className="text-base font-semibold text-slate-900">Education</h3>
-            <p className="text-xs text-slate-500">Academic degrees, institutions, and grades.</p>
+            <h3 className="text-base font-semibold text-[#101010]">Education</h3>
+            <p className="text-xs text-[#777777]">Academic degrees, institutions, and grades.</p>
           </div>
         </div>
         {!formOpen && (
@@ -73,26 +75,26 @@ export default function EducationSection({ items, onChange }) {
       {formOpen && (
         <form
           onSubmit={handleSaveItem}
-          className="mb-5 p-4 rounded-xl bg-slate-50 border border-slate-200 space-y-3"
+          className="mb-5 p-4 rounded-[12px] bg-[#F8F8F8] border border-[#EEEEEE] space-y-3"
         >
-          <h4 className="text-sm font-semibold text-slate-900">
+          <h4 className="text-sm font-semibold text-[#080808]">
             {editingIndex !== null ? 'Edit Education' : 'Add Education'}
           </h4>
           {formError && <Alert type="error">{formError}</Alert>}
 
           <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
             <div>
-              <label className="block text-xs font-medium text-slate-700 mb-1">Degree *</label>
+              <label className="block text-xs font-medium text-[#080808] mb-1">Degree *</label>
               <input
                 type="text"
                 value={form.degree}
                 onChange={(e) => setForm({ ...form, degree: e.target.value })}
                 placeholder="B.Tech Computer Science and Engineering (AI)"
-                className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm focus:border-indigo-500 focus:outline-none"
+                className="w-full rounded-[12px] border border-[#E5E5E5] bg-white px-3 py-2 text-sm focus:border-[#080808] focus:outline-none"
               />
             </div>
             <div>
-              <label className="block text-xs font-medium text-slate-700 mb-1">
+              <label className="block text-xs font-medium text-[#080808] mb-1">
                 Institution *
               </label>
               <input
@@ -100,11 +102,11 @@ export default function EducationSection({ items, onChange }) {
                 value={form.institution}
                 onChange={(e) => setForm({ ...form, institution: e.target.value })}
                 placeholder="e.g. BBDU"
-                className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm focus:border-indigo-500 focus:outline-none"
+                className="w-full rounded-[12px] border border-[#E5E5E5] bg-white px-3 py-2 text-sm focus:border-[#080808] focus:outline-none"
               />
             </div>
             <div>
-              <label className="block text-xs font-medium text-slate-700 mb-1">
+              <label className="block text-xs font-medium text-[#080808] mb-1">
                 Graduation Year
               </label>
               <input
@@ -112,11 +114,11 @@ export default function EducationSection({ items, onChange }) {
                 value={form.year}
                 onChange={(e) => setForm({ ...form, year: e.target.value })}
                 placeholder="e.g. 2029"
-                className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm focus:border-indigo-500 focus:outline-none"
+                className="w-full rounded-[12px] border border-[#E5E5E5] bg-white px-3 py-2 text-sm focus:border-[#080808] focus:outline-none"
               />
             </div>
             <div>
-              <label className="block text-xs font-medium text-slate-700 mb-1">
+              <label className="block text-xs font-medium text-[#080808] mb-1">
                 CGPA / Percentage
               </label>
               <input
@@ -124,13 +126,13 @@ export default function EducationSection({ items, onChange }) {
                 value={form.cgpa}
                 onChange={(e) => setForm({ ...form, cgpa: e.target.value })}
                 placeholder="e.g. 8.5 CGPA or 85%"
-                className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm focus:border-indigo-500 focus:outline-none"
+                className="w-full rounded-[12px] border border-[#E5E5E5] bg-white px-3 py-2 text-sm focus:border-[#080808] focus:outline-none"
               />
             </div>
           </div>
 
           <div>
-            <label className="block text-xs font-medium text-slate-700 mb-1">
+            <label className="block text-xs font-medium text-[#080808] mb-1">
               Additional Details
             </label>
             <input
@@ -138,7 +140,7 @@ export default function EducationSection({ items, onChange }) {
               value={form.details}
               onChange={(e) => setForm({ ...form, details: e.target.value })}
               placeholder="Relevant coursework, honors, or academic status"
-              className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm focus:border-indigo-500 focus:outline-none"
+              className="w-full rounded-[12px] border border-[#E5E5E5] bg-white px-3 py-2 text-sm focus:border-[#080808] focus:outline-none"
             />
           </div>
 
@@ -162,7 +164,7 @@ export default function EducationSection({ items, onChange }) {
       )}
 
       {items.length === 0 ? (
-        <p className="text-sm text-slate-500 py-6 text-center border border-dashed border-slate-200 rounded-lg">
+        <p className="text-sm text-[#777777] py-6 text-center border border-dashed border-[#D8D8D8] rounded-[12px]">
           No education records added yet. Click &ldquo;Add Education&rdquo; to get started.
         </p>
       ) : (
@@ -170,16 +172,16 @@ export default function EducationSection({ items, onChange }) {
           {items.map((edu, index) => (
             <div
               key={`${edu.degree}-${index}`}
-              className="p-4 rounded-xl border border-slate-200 bg-slate-50/60 flex flex-col sm:flex-row sm:items-start justify-between gap-3"
+              className="p-4 rounded-[12px] border border-[#EEEEEE] bg-[#F8F8F8] flex flex-col sm:flex-row sm:items-start justify-between gap-3"
             >
               <div>
-                <h4 className="text-sm font-semibold text-slate-900">{edu.degree}</h4>
-                <p className="text-sm text-indigo-600 font-medium mt-0.5">{edu.institution}</p>
-                <div className="flex flex-wrap gap-x-4 gap-y-1 text-xs text-slate-500 mt-1.5">
+                <h4 className="text-sm font-semibold text-[#080808]">{edu.degree}</h4>
+                <p className="text-sm text-[#24752C] font-medium mt-0.5">{edu.institution}</p>
+                <div className="flex flex-wrap gap-x-4 gap-y-1 text-xs text-[#777777] mt-1.5">
                   {edu.year && <span>Graduation: {edu.year}</span>}
                   {edu.cgpa && <span>CGPA / Score: {edu.cgpa}</span>}
                 </div>
-                {edu.details && <p className="text-xs text-slate-600 mt-1.5">{edu.details}</p>}
+                {edu.details && <p className="text-xs text-[#777777] mt-1.5">{edu.details}</p>}
               </div>
               <div className="flex items-center gap-1.5 shrink-0">
                 <Button
@@ -196,7 +198,7 @@ export default function EducationSection({ items, onChange }) {
                   variant="ghost"
                   size="sm"
                   onClick={() => onChange(items.filter((_, idx) => idx !== index))}
-                  className="text-rose-600 hover:bg-rose-50"
+                  className="text-[#080808] hover:bg-[#EEEEEE]"
                   aria-label={`Delete ${edu.degree}`}
                 >
                   <Trash2 className="w-3.5 h-3.5" /> Delete

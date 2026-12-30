@@ -72,11 +72,13 @@ export default function ExperienceSection({ items, onChange }) {
   return (
     <Card className="p-6">
       <div className="flex flex-wrap items-center justify-between gap-3 mb-4">
-        <div className="flex items-center gap-2">
-          <Briefcase className="w-5 h-5 text-indigo-600" />
+        <div className="flex items-center gap-2.5">
+          <div className="w-8 h-8 rounded-[10px] bg-[#EAF9E1] text-[#245C28] flex items-center justify-center">
+            <Briefcase className="w-4 h-4" />
+          </div>
           <div>
-            <h3 className="text-base font-semibold text-slate-900">Experience</h3>
-            <p className="text-xs text-slate-500">Internships, roles, and practical engineering work.</p>
+            <h3 className="text-base font-semibold text-[#101010]">Experience</h3>
+            <p className="text-xs text-[#777777]">Internships, roles, and practical engineering work.</p>
           </div>
         </div>
         {!formOpen && (
@@ -89,26 +91,26 @@ export default function ExperienceSection({ items, onChange }) {
       {formOpen && (
         <form
           onSubmit={handleSaveItem}
-          className="mb-5 p-4 rounded-xl bg-slate-50 border border-slate-200 space-y-3"
+          className="mb-5 p-4 rounded-[12px] bg-[#F8F8F8] border border-[#EEEEEE] space-y-3"
         >
-          <h4 className="text-sm font-semibold text-slate-900">
+          <h4 className="text-sm font-semibold text-[#080808]">
             {editingIndex !== null ? 'Edit Experience' : 'Add Experience'}
           </h4>
           {formError && <Alert type="error">{formError}</Alert>}
 
           <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
             <div>
-              <label className="block text-xs font-medium text-slate-700 mb-1">Job Role *</label>
+              <label className="block text-xs font-medium text-[#080808] mb-1">Job Role *</label>
               <input
                 type="text"
                 value={form.role}
                 onChange={(e) => setForm({ ...form, role: e.target.value })}
                 placeholder="e.g. Social Media Intern"
-                className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm focus:border-indigo-500 focus:outline-none"
+                className="w-full rounded-[12px] border border-[#E5E5E5] bg-white px-3 py-2 text-sm focus:border-[#080808] focus:outline-none"
               />
             </div>
             <div>
-              <label className="block text-xs font-medium text-slate-700 mb-1">
+              <label className="block text-xs font-medium text-[#080808] mb-1">
                 Organization *
               </label>
               <input
@@ -116,44 +118,44 @@ export default function ExperienceSection({ items, onChange }) {
                 value={form.organization}
                 onChange={(e) => setForm({ ...form, organization: e.target.value })}
                 placeholder="e.g. Digital Growth Studio"
-                className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm focus:border-indigo-500 focus:outline-none"
+                className="w-full rounded-[12px] border border-[#E5E5E5] bg-white px-3 py-2 text-sm focus:border-[#080808] focus:outline-none"
               />
             </div>
             <div>
-              <label className="block text-xs font-medium text-slate-700 mb-1">Start Date</label>
+              <label className="block text-xs font-medium text-[#080808] mb-1">Start Date</label>
               <input
                 type="text"
                 value={form.start_date}
                 onChange={(e) => setForm({ ...form, start_date: e.target.value })}
                 placeholder="e.g. May 2025"
-                className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm focus:border-indigo-500 focus:outline-none"
+                className="w-full rounded-[12px] border border-[#E5E5E5] bg-white px-3 py-2 text-sm focus:border-[#080808] focus:outline-none"
               />
             </div>
             <div>
-              <label className="block text-xs font-medium text-slate-700 mb-1">End Date</label>
+              <label className="block text-xs font-medium text-[#080808] mb-1">End Date</label>
               <input
                 type="text"
                 value={form.end_date}
                 onChange={(e) => setForm({ ...form, end_date: e.target.value })}
                 placeholder="e.g. Aug 2025 or Present"
-                className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm focus:border-indigo-500 focus:outline-none"
+                className="w-full rounded-[12px] border border-[#E5E5E5] bg-white px-3 py-2 text-sm focus:border-[#080808] focus:outline-none"
               />
             </div>
           </div>
 
           <div>
-            <label className="block text-xs font-medium text-slate-700 mb-1">Description</label>
+            <label className="block text-xs font-medium text-[#080808] mb-1">Description</label>
             <textarea
               rows={2}
               value={form.description}
               onChange={(e) => setForm({ ...form, description: e.target.value })}
               placeholder="Brief overview of your role and impact"
-              className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm focus:border-indigo-500 focus:outline-none"
+              className="w-full rounded-[12px] border border-[#E5E5E5] bg-white px-3 py-2 text-sm focus:border-[#080808] focus:outline-none"
             />
           </div>
 
           <div>
-            <label className="block text-xs font-medium text-slate-700 mb-1">
+            <label className="block text-xs font-medium text-[#080808] mb-1">
               Responsibilities (one per line)
             </label>
             <textarea
@@ -161,7 +163,7 @@ export default function ExperienceSection({ items, onChange }) {
               value={form.responsibilitiesText}
               onChange={(e) => setForm({ ...form, responsibilitiesText: e.target.value })}
               placeholder="Built REST APIs with Django&#10;Collaborated with frontend team"
-              className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm focus:border-indigo-500 focus:outline-none"
+              className="w-full rounded-[12px] border border-[#E5E5E5] bg-white px-3 py-2 text-sm focus:border-[#080808] focus:outline-none"
             />
           </div>
 
@@ -185,7 +187,7 @@ export default function ExperienceSection({ items, onChange }) {
       )}
 
       {items.length === 0 ? (
-        <p className="text-sm text-slate-500 py-6 text-center border border-dashed border-slate-200 rounded-lg">
+        <p className="text-sm text-[#777777] py-6 text-center border border-dashed border-[#D8D8D8] rounded-[12px]">
           No experience records added yet. Click &ldquo;Add Experience&rdquo; to add an internship or role.
         </p>
       ) : (
@@ -193,21 +195,21 @@ export default function ExperienceSection({ items, onChange }) {
           {items.map((exp, index) => (
             <div
               key={`${exp.role}-${index}`}
-              className="p-4 rounded-xl border border-slate-200 bg-slate-50/60 flex flex-col sm:flex-row sm:items-start justify-between gap-3"
+              className="p-4 rounded-[12px] border border-[#EEEEEE] bg-[#F8F8F8] flex flex-col sm:flex-row sm:items-start justify-between gap-3"
             >
               <div className="space-y-1.5">
                 <div>
-                  <h4 className="text-sm font-semibold text-slate-900">{exp.role}</h4>
-                  <p className="text-sm text-indigo-600 font-medium">{exp.organization}</p>
+                  <h4 className="text-sm font-semibold text-[#080808]">{exp.role}</h4>
+                  <p className="text-sm text-[#24752C] font-medium">{exp.organization}</p>
                   {(exp.start_date || exp.end_date) && (
-                    <p className="text-xs text-slate-500 mt-0.5">
+                    <p className="text-xs text-[#777777] mt-0.5">
                       {exp.start_date || 'Start'} — {exp.end_date || 'Present'}
                     </p>
                   )}
                 </div>
-                {exp.description && <p className="text-sm text-slate-600">{exp.description}</p>}
+                {exp.description && <p className="text-sm text-[#777777]">{exp.description}</p>}
                 {exp.responsibilities?.length > 0 && (
-                  <ul className="list-disc list-inside text-xs text-slate-600 space-y-0.5 pt-1">
+                  <ul className="list-disc list-inside text-xs text-[#777777] space-y-0.5 pt-1">
                     {exp.responsibilities.map((r, rIdx) => (
                       <li key={rIdx}>{r}</li>
                     ))}
@@ -229,7 +231,7 @@ export default function ExperienceSection({ items, onChange }) {
                   variant="ghost"
                   size="sm"
                   onClick={() => onChange(items.filter((_, idx) => idx !== index))}
-                  className="text-rose-600 hover:bg-rose-50"
+                  className="text-[#080808] hover:bg-[#EEEEEE]"
                   aria-label={`Delete ${exp.role}`}
                 >
                   <Trash2 className="w-3.5 h-3.5" /> Delete

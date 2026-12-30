@@ -111,3 +111,20 @@ class ResumeUploadAPITests(APITestCase):
         self.assertEqual(response.data['profile_fields_filled'], [])
         profile = CandidateProfile.objects.get(user=self.user)
         self.assertEqual((profile.skills, profile.preferred_roles), (['Rust'], ['SRE']))
+
+    def test_preview_upload_returns_extracted_profile_without_saving(self):
+        self.client.force_authenticate(user=self.user)
+        with tempfile.TemporaryDirectory() as tmp_media, override_settings(MEDIA_ROOT=tmp_media):
+            pdf_file = SimpleUploadedFile(
+                'resume.pdf',
+                _make_pdf_bytes('Alex Student\nSkills\nPython, Django, React'),
+                content_type='application/pdf',
+            )
+            response = self.client.post(
+                self.url, {'file': pdf_file, 'preview': 'true'}, format='multipart'
+            )
+
+        self.assertEqual(response.status_code, status.HTTP_201_CREATED)
+        self.assertEqual(response.data['profile_fields_filled'], [])
+        self.assertIn('Django', response.data['extracted_profile']['skills'])
+        self.assertFalse(CandidateProfile.objects.filter(user=self.user).exists())

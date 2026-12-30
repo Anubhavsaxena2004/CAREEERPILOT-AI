@@ -1,13 +1,13 @@
 import { useEffect, useState } from 'react';
-import { Sparkles } from 'lucide-react';
+import { Link } from 'react-router-dom';
+import { FileCheck2 } from 'lucide-react';
 
 import {
   Alert,
   Badge,
   Button,
   Card,
-  LoadingSpinner,
-  PageHeader,
+  SkeletonCard,
 } from '../components/UI';
 import {
   applicationService,
@@ -21,30 +21,40 @@ const FIELD_STATUS = {
   needs_answer: { label: 'Needs your answer', tone: 'amber' },
 };
 
-export default function ApplicationAutofillPage() {
+export function ApplicationAutofillPanel({
+  initialOpportunityId = '',
+  readyApplications = [],
+  onUpdated,
+}) {
   const [opportunities, setOpportunities] = useState([]);
-  const [selectedOppId, setSelectedOppId] = useState('');
+  const [selectedOppId, setSelectedOppId] = useState(initialOpportunityId);
   const [loading, setLoading] = useState(true);
   const [preparing, setPreparing] = useState(false);
   const [error, setError] = useState('');
   const [result, setResult] = useState(null);
 
+  const loadOpportunities = async () => {
+    setLoading(true);
+    setError('');
+    try {
+      const data = await opportunityService.list();
+      const list = data.results || [];
+      setOpportunities(list);
+      if (initialOpportunityId) {
+        setSelectedOppId(String(initialOpportunityId));
+      } else if (list[0]) {
+        setSelectedOppId(String(list[0].id));
+      }
+    } catch (err) {
+      setError(extractErrorMessage(err, 'Failed to load opportunities.'));
+    } finally {
+      setLoading(false);
+    }
+  };
+
   useEffect(() => {
-    let active = true;
-    opportunityService
-      .list()
-      .then((data) => {
-        if (!active) return;
-        const list = data.results || [];
-        setOpportunities(list);
-        if (list[0]) setSelectedOppId(String(list[0].id));
-      })
-      .catch((err) => active && setError(extractErrorMessage(err, 'Failed to load opportunities.')))
-      .finally(() => active && setLoading(false));
-    return () => {
-      active = false;
-    };
-  }, []);
+    loadOpportunities();
+  }, [initialOpportunityId]);
 
   const handlePrepare = async (e) => {
     e.preventDefault();
@@ -54,6 +64,8 @@ export default function ApplicationAutofillPage() {
     try {
       const data = await applicationService.autofill(Number(selectedOppId));
       setResult(data);
+      window.dispatchEvent(new Event('careerpilot:approvals-updated'));
+      onUpdated?.();
     } catch (err) {
       setError(extractErrorMessage(err, 'Failed to prepare application autofill.'));
     } finally {
@@ -61,7 +73,7 @@ export default function ApplicationAutofillPage() {
     }
   };
 
-  if (loading) return <LoadingSpinner label="Loading opportunities for autofill..." />;
+  if (loading) return <SkeletonCard lines={4} />;
 
   const autofill = result?.autofill;
   const mapping = autofill?.field_mapping;
@@ -69,24 +81,63 @@ export default function ApplicationAutofillPage() {
   const hasApplyLink = Boolean(result?.application?.opportunity_detail?.application_url);
 
   return (
-    <div>
-      <PageHeader
-        title="Application Autofill Review"
-        description="Prepare mapped candidate fields for an opportunity and create a reviewable application draft."
-      />
-
-      <Alert type="info" className="mb-6">
+    <div className="space-y-5">
+      <Alert type="info">
         Human-in-the-loop safety: CareerPilot AI never submits applications automatically and hands
         control back to you if a site requires login or CAPTCHA verification.
       </Alert>
 
+      {readyApplications.length > 0 && (
+        <Card className="p-5">
+          <div className="flex items-center justify-between gap-2 mb-3">
+            <h2 className="text-sm font-bold text-[#080808]">
+              Applications Ready for Review ({readyApplications.length})
+            </h2>
+            <Link
+              to="/applications?status=ready_for_review"
+              className="text-xs font-semibold text-[#24752C] hover:underline"
+            >
+              View in Tracker
+            </Link>
+          </div>
+          <div className="divide-y divide-[#EEEEEE]">
+            {readyApplications.map((app) => (
+              <div
+                key={app.id}
+                className="py-2.5 flex flex-col sm:flex-row sm:items-center justify-between gap-2"
+              >
+                <div className="min-w-0">
+                  <p className="text-sm font-semibold text-[#080808] truncate">
+                    {app.opportunity_detail?.role}
+                  </p>
+                  <p className="text-xs text-[#777777] truncate">
+                    {app.opportunity_detail?.company?.name}
+                  </p>
+                </div>
+                <Button
+                  type="button"
+                  size="sm"
+                  variant="secondary"
+                  onClick={() => {
+                    setSelectedOppId(String(app.opportunity));
+                    setResult(null);
+                  }}
+                >
+                  Select for Autofill
+                </Button>
+              </div>
+            ))}
+          </div>
+        </Card>
+      )}
+
       {error && (
-        <Alert type="error" className="mb-4">
+        <Alert type="error" onRetry={loadOpportunities}>
           {error}
         </Alert>
       )}
 
-      <Card className="p-6 space-y-5">
+      <Card className="p-5 sm:p-6 space-y-5">
         <form onSubmit={handlePrepare} className="flex flex-col sm:flex-row gap-3">
           <select
             value={selectedOppId}
@@ -94,7 +145,8 @@ export default function ApplicationAutofillPage() {
               setSelectedOppId(e.target.value);
               setResult(null);
             }}
-            className="flex-1 rounded-lg border border-slate-300 px-3 py-2 text-sm bg-white focus:border-indigo-500 focus:outline-none"
+            aria-label="Select opportunity for autofill"
+            className="flex-1 rounded-[12px] border border-[#E5E5E5] px-3 py-2 text-sm bg-white text-[#080808] focus:border-[#080808] focus:outline-none min-h-[40px]"
           >
             {opportunities.length === 0 ? (
               <option value="">No opportunities discovered yet</option>
@@ -107,15 +159,15 @@ export default function ApplicationAutofillPage() {
             )}
           </select>
           <Button type="submit" disabled={preparing || !selectedOppId}>
-            <Sparkles className="w-4 h-4" />
+            <FileCheck2 className="w-4 h-4" aria-hidden="true" />
             {preparing ? 'Preparing...' : 'Prepare Autofill Mapping'}
           </Button>
         </form>
 
         {result && mapping && (
-          <div className="pt-4 border-t border-slate-200 space-y-4">
+          <div className="pt-4 border-t border-[#EEEEEE] space-y-4">
             <div className="flex items-center justify-between">
-              <span className="text-sm font-semibold text-slate-900">
+              <span className="text-sm font-semibold text-[#080808]">
                 Mapped Application Fields
               </span>
               <Badge tone="emerald">
@@ -124,36 +176,36 @@ export default function ApplicationAutofillPage() {
             </div>
 
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-              <div className="p-3.5 rounded-lg bg-slate-50 border border-slate-200">
-                <p className="text-xs text-slate-500">Full Name</p>
-                <p className="text-sm font-medium text-slate-900 mt-0.5">{mapping.full_name}</p>
+              <div className="p-3.5 rounded-[12px] bg-[#F8F8F8] border border-[#EEEEEE]">
+                <p className="text-xs text-[#777777]">Full Name</p>
+                <p className="text-sm font-medium text-[#080808] mt-0.5">{mapping.full_name}</p>
               </div>
-              <div className="p-3.5 rounded-lg bg-slate-50 border border-slate-200">
-                <p className="text-xs text-slate-500">Email</p>
-                <p className="text-sm font-medium text-slate-900 mt-0.5">{mapping.email}</p>
+              <div className="p-3.5 rounded-[12px] bg-[#F8F8F8] border border-[#EEEEEE]">
+                <p className="text-xs text-[#777777]">Email</p>
+                <p className="text-sm font-medium text-[#080808] mt-0.5">{mapping.email}</p>
               </div>
-              <div className="p-3.5 rounded-lg bg-slate-50 border border-slate-200">
-                <p className="text-xs text-slate-500">Phone</p>
-                <p className="text-sm font-medium text-slate-900 mt-0.5">
+              <div className="p-3.5 rounded-[12px] bg-[#F8F8F8] border border-[#EEEEEE]">
+                <p className="text-xs text-[#777777]">Phone</p>
+                <p className="text-sm font-medium text-[#080808] mt-0.5">
                   {mapping.phone || 'Not found on your resume'}
                 </p>
               </div>
-              <div className="p-3.5 rounded-lg bg-slate-50 border border-slate-200">
-                <p className="text-xs text-slate-500">Profile Links</p>
-                <p className="text-sm font-medium text-slate-900 mt-0.5 break-words">
+              <div className="p-3.5 rounded-[12px] bg-[#F8F8F8] border border-[#EEEEEE]">
+                <p className="text-xs text-[#777777]">Profile Links</p>
+                <p className="text-sm font-medium text-[#080808] mt-0.5 break-words">
                   {[mapping.linkedin_url, mapping.github_url].filter(Boolean).join(', ') ||
                     'Not found on your resume'}
                 </p>
               </div>
-              <div className="p-3.5 rounded-lg bg-slate-50 border border-slate-200">
-                <p className="text-xs text-slate-500">Preferred Location</p>
-                <p className="text-sm font-medium text-slate-900 mt-0.5">
+              <div className="p-3.5 rounded-[12px] bg-[#F8F8F8] border border-[#EEEEEE]">
+                <p className="text-xs text-[#777777]">Preferred Location</p>
+                <p className="text-sm font-medium text-[#080808] mt-0.5">
                   {mapping.preferred_location || 'Not set'}
                 </p>
               </div>
-              <div className="p-3.5 rounded-lg bg-slate-50 border border-slate-200">
-                <p className="text-xs text-slate-500">Skills</p>
-                <p className="text-sm font-medium text-slate-900 mt-0.5">
+              <div className="p-3.5 rounded-[12px] bg-[#F8F8F8] border border-[#EEEEEE]">
+                <p className="text-xs text-[#777777]">Skills</p>
+                <p className="text-sm font-medium text-[#080808] mt-0.5">
                   {(mapping.skills || []).join(', ') || 'None added'}
                 </p>
               </div>
@@ -167,18 +219,18 @@ export default function ApplicationAutofillPage() {
 
             {formFields.length > 0 && (
               <div>
-                <p className="text-sm font-semibold text-slate-900 mb-2">
+                <p className="text-sm font-semibold text-[#080808] mb-2">
                   Questions on the employer&apos;s form (* required)
                 </p>
-                <ul className="rounded-lg border border-slate-200 divide-y divide-slate-200">
+                <ul className="rounded-[12px] border border-[#EEEEEE] divide-y divide-[#EEEEEE]">
                   {formFields.map((field, index) => (
                     <li key={index} className="flex items-start justify-between gap-4 p-3.5">
                       <div>
-                        <p className="text-sm text-slate-900">
+                        <p className="text-sm text-[#080808]">
                           {field.label}
                           {field.required && ' *'}
                         </p>
-                        <p className="text-xs text-slate-500 mt-0.5 break-words">
+                        <p className="text-xs text-[#777777] mt-0.5 break-words">
                           {field.value || field.options.join(' / ')}
                         </p>
                       </div>
@@ -196,7 +248,7 @@ export default function ApplicationAutofillPage() {
                 href={autofill.application_url}
                 target="_blank"
                 rel="noreferrer"
-                className="inline-block text-sm font-medium text-indigo-600 hover:underline"
+                className="inline-block text-sm font-semibold text-[#24752C] hover:underline"
               >
                 Open application page
               </a>
@@ -206,4 +258,8 @@ export default function ApplicationAutofillPage() {
       </Card>
     </div>
   );
+}
+
+export default function ApplicationAutofillPage() {
+  return <ApplicationAutofillPanel />;
 }

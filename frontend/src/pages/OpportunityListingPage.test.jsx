@@ -46,4 +46,78 @@ describe('OpportunityListingPage discovery', () => {
     });
     expect(opportunityService.list).toHaveBeenLastCalledWith({ q: '' });
   });
+
+  it('passes search query as preferred_roles during discovery and matches token stems', async () => {
+    opportunityService.list
+      .mockResolvedValueOnce({ results: [] })
+      .mockResolvedValueOnce({ results: [] })
+      .mockResolvedValueOnce({ results: [] });
+
+    opportunityService.search.mockResolvedValue({
+      count: 1,
+      provider_errors: {},
+      opportunities: [
+        {
+          id: 99,
+          role: 'Full Stack Web Developer',
+          location: 'Remote',
+          description: 'Build modern React and Django web apps.',
+          requirements: ['react', 'django'],
+          company: { name: 'WebCo' },
+        },
+      ],
+    });
+
+    render(
+      <MemoryRouter initialEntries={['/opportunities?q=web%20development']}>
+        <OpportunityListingPage />
+      </MemoryRouter>
+    );
+
+    fireEvent.change(screen.getByRole('combobox'), { target: { value: 'remotive' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Discover' }));
+
+    expect(await screen.findByText('Full Stack Web Developer')).toBeInTheDocument();
+    expect(opportunityService.search).toHaveBeenCalledWith({
+      sources: ['remotive'],
+      location: '',
+      limit: 10,
+      preferred_roles: ['web development'],
+    });
+  });
+
+  it('uses fuzzy matching to find roles even with spelling mistakes in search query', async () => {
+    opportunityService.list.mockImplementation(async (params) => {
+      if (params?.q) return { results: [] };
+      return {
+        results: [
+          {
+            id: 101,
+            role: 'Full Stack Web Developer',
+            location: 'Remote',
+            description: 'Build web apps with React and Django.',
+            requirements: ['react', 'django'],
+            company: { name: 'Acme Web' },
+          },
+          {
+            id: 102,
+            role: 'Financial Analyst',
+            location: 'Mumbai',
+            description: 'Excel and accounting reports.',
+            requirements: ['excel'],
+            company: { name: 'FinCorp' },
+          },
+        ],
+      };
+    });
+
+    render(
+      <MemoryRouter initialEntries={['/opportunities?q=web%20devlopment']}>
+        <OpportunityListingPage />
+      </MemoryRouter>
+    );
+
+    expect(await screen.findByText('Full Stack Web Developer')).toBeInTheDocument();
+    expect(screen.queryByText('Financial Analyst')).not.toBeInTheDocument();
+  });
 });

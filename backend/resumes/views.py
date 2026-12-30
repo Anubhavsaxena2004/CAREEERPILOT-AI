@@ -5,15 +5,20 @@ from rest_framework.permissions import IsAuthenticated
 from rest_framework.response import Response
 from rest_framework.views import APIView
 
-from candidates.services import fill_profile_from_resume
+from candidates.services import extract_profile_from_resume, fill_profile_from_resume
 
 from .models import Resume
 from .serializers import ResumeSerializer, ResumeUploadSerializer
 from .services import ResumeExtractionError, compute_file_hash, extract_pdf_text
 
 
+def _is_preview_request(request) -> bool:
+    raw = request.data.get('preview', request.query_params.get('preview', ''))
+    return str(raw).strip().lower() in ('1', 'true', 'yes')
+
+
 class ResumeUploadView(APIView):
-    """Upload a PDF resume, extract its text, and fill empty profile fields from it."""
+    """Upload a PDF resume, extract its text, and either preview or fill empty profile fields."""
 
     permission_classes = [IsAuthenticated]
     parser_classes = [MultiPartParser, FormParser]
@@ -21,6 +26,7 @@ class ResumeUploadView(APIView):
     def post(self, request):
         serializer = ResumeUploadSerializer(data=request.data)
         serializer.is_valid(raise_exception=True)
+        preview_only = _is_preview_request(request)
 
         uploaded_file = serializer.validated_data['file']
         file_bytes = uploaded_file.read()
@@ -35,9 +41,15 @@ class ResumeUploadView(APIView):
         if existing and existing.extracted_text:
             data = ResumeSerializer(existing).data
             data['reused'] = True
-            data['profile_fields_filled'] = fill_profile_from_resume(
-                request.user, existing.extracted_text
-            )
+            if preview_only:
+                data['profile_fields_filled'] = []
+                data['extracted_profile'] = extract_profile_from_resume(
+                    request.user, existing.extracted_text
+                )
+            else:
+                data['profile_fields_filled'] = fill_profile_from_resume(
+                    request.user, existing.extracted_text
+                )
             return Response(data, status=status.HTTP_200_OK)
 
         try:
@@ -53,5 +65,13 @@ class ResumeUploadView(APIView):
         )
         data = ResumeSerializer(resume).data
         data['reused'] = False
-        data['profile_fields_filled'] = fill_profile_from_resume(request.user, extracted_text)
+        if preview_only:
+            data['profile_fields_filled'] = []
+            data['extracted_profile'] = extract_profile_from_resume(
+                request.user, extracted_text
+            )
+        else:
+            data['profile_fields_filled'] = fill_profile_from_resume(
+                request.user, extracted_text
+            )
         return Response(data, status=status.HTTP_201_CREATED)

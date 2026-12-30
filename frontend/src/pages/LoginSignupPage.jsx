@@ -1,6 +1,6 @@
-import { useState } from 'react';
-import { Navigate, useNavigate } from 'react-router-dom';
-import { Briefcase, Sparkles } from 'lucide-react';
+import { useEffect, useState } from 'react';
+import { Link, Navigate, useNavigate } from 'react-router-dom';
+import { ArrowLeft, Briefcase, UserCheck } from 'lucide-react';
 
 import { Alert, Badge, Button, Card } from '../components/UI';
 import { useAuth } from '../hooks/useAuth';
@@ -20,6 +20,11 @@ export default function LoginSignupPage({ initialMode = 'login' }) {
   const [password, setPassword] = useState('');
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState('');
+
+  useEffect(() => {
+    setMode(initialMode);
+    setError('');
+  }, [initialMode]);
 
   if (isAuthenticated) {
     return <Navigate to="/dashboard" replace />;
@@ -45,15 +50,23 @@ export default function LoginSignupPage({ initialMode = 'login' }) {
   };
 
   return (
-    <div className="min-h-screen bg-slate-50 flex flex-col justify-center py-12 px-4 sm:px-6 lg:px-8">
+    <div className="min-h-screen bg-[#F8F8F8] flex flex-col justify-center py-12 px-4 sm:px-6 lg:px-8">
+      <div className="sm:mx-auto sm:w-full sm:max-w-md mb-4">
+        <Link
+          to="/"
+          className="inline-flex items-center gap-1.5 text-xs font-medium text-[#777777] hover:text-[#245C28] transition-colors"
+        >
+          <ArrowLeft className="w-3.5 h-3.5" /> Back to Home
+        </Link>
+      </div>
       <div className="sm:mx-auto sm:w-full sm:max-w-md text-center mb-6">
-        <div className="mx-auto w-11 h-11 rounded-xl bg-indigo-600 flex items-center justify-center text-white shadow-sm">
+        <div className="mx-auto w-11 h-11 rounded-[12px] bg-[#080808] flex items-center justify-center text-[#B4F87C]">
           <Briefcase className="w-5 h-5" />
         </div>
-        <h1 className="mt-4 text-2xl font-semibold text-slate-900 tracking-tight">
+        <h1 className="mt-4 text-2xl font-bold text-[#080808] tracking-tight">
           CareerPilot AI
         </h1>
-        <p className="mt-1 text-sm text-slate-500">
+        <p className="mt-1 text-sm text-[#777777]">
           {mode === 'login'
             ? 'Sign in to your autonomous career workspace'
             : 'Create your student account to get started'}
@@ -61,15 +74,15 @@ export default function LoginSignupPage({ initialMode = 'login' }) {
       </div>
 
       <Card className="sm:mx-auto sm:w-full sm:max-w-md p-6 sm:p-8">
-        <div className="flex rounded-lg bg-slate-100 p-1 mb-6">
+        <div className="flex rounded-[12px] bg-[#F8F8F8] border border-[#EEEEEE] p-1 mb-6">
           <button
             type="button"
             onClick={() => {
               setMode('login');
               setError('');
             }}
-            className={`flex-1 py-1.5 text-sm font-medium rounded-md transition-colors ${
-              mode === 'login' ? 'bg-white text-slate-900 shadow-sm' : 'text-slate-600'
+            className={`flex-1 py-1.5 text-sm font-semibold rounded-[10px] transition-colors ${
+              mode === 'login' ? 'bg-white text-[#080808] border border-[#EEEEEE]' : 'text-[#777777]'
             }`}
           >
             Sign In
@@ -80,8 +93,8 @@ export default function LoginSignupPage({ initialMode = 'login' }) {
               setMode('signup');
               setError('');
             }}
-            className={`flex-1 py-1.5 text-sm font-medium rounded-md transition-colors ${
-              mode === 'signup' ? 'bg-white text-slate-900 shadow-sm' : 'text-slate-600'
+            className={`flex-1 py-1.5 text-sm font-semibold rounded-[10px] transition-colors ${
+              mode === 'signup' ? 'bg-white text-[#080808] border border-[#EEEEEE]' : 'text-[#777777]'
             }`}
           >
             Sign Up
@@ -97,7 +110,7 @@ export default function LoginSignupPage({ initialMode = 'login' }) {
         <form onSubmit={handleSubmit} className="space-y-4">
           {mode === 'signup' && (
             <div>
-              <label htmlFor="name" className="block text-sm font-medium text-slate-700 mb-1">
+              <label htmlFor="name" className="block text-sm font-medium text-[#080808] mb-1">
                 Full Name
               </label>
               <input
@@ -107,13 +120,13 @@ export default function LoginSignupPage({ initialMode = 'login' }) {
                 value={name}
                 onChange={(e) => setName(e.target.value)}
                 placeholder="Alex Student"
-                className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm focus:border-indigo-500 focus:outline-none focus:ring-1 focus:ring-indigo-500"
+                className="w-full rounded-[12px] border border-[#E5E5E5] px-3 py-2 text-sm text-[#080808] focus:border-[#080808] focus:outline-none"
               />
             </div>
           )}
 
           <div>
-            <label htmlFor="email" className="block text-sm font-medium text-slate-700 mb-1">
+            <label htmlFor="email" className="block text-sm font-medium text-[#080808] mb-1">
               Email Address
             </label>
             <input
@@ -123,12 +136,12 @@ export default function LoginSignupPage({ initialMode = 'login' }) {
               value={email}
               onChange={(e) => setEmail(e.target.value)}
               placeholder="alex@university.edu"
-              className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm focus:border-indigo-500 focus:outline-none focus:ring-1 focus:ring-indigo-500"
+              className="w-full rounded-[12px] border border-[#E5E5E5] px-3 py-2 text-sm text-[#080808] focus:border-[#080808] focus:outline-none"
             />
           </div>
 
           <div>
-            <label htmlFor="password" className="block text-sm font-medium text-slate-700 mb-1">
+            <label htmlFor="password" className="block text-sm font-medium text-[#080808] mb-1">
               Password
             </label>
             <input
@@ -139,7 +152,7 @@ export default function LoginSignupPage({ initialMode = 'login' }) {
               value={password}
               onChange={(e) => setPassword(e.target.value)}
               placeholder="Minimum 8 characters"
-              className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm focus:border-indigo-500 focus:outline-none focus:ring-1 focus:ring-indigo-500"
+              className="w-full rounded-[12px] border border-[#E5E5E5] px-3 py-2 text-sm text-[#080808] focus:border-[#080808] focus:outline-none"
             />
           </div>
 
@@ -153,19 +166,19 @@ export default function LoginSignupPage({ initialMode = 'login' }) {
         </form>
 
         {SHOW_DEMO_MODE && mode === 'login' && (
-          <div className="mt-6 pt-5 border-t border-slate-200">
+          <div className="mt-6 pt-5 border-t border-[#EEEEEE]">
             <div className="flex items-center justify-between mb-2">
-              <span className="text-xs font-semibold uppercase tracking-wider text-slate-600">
+              <span className="text-xs font-semibold uppercase tracking-wider text-[#777777]">
                 Demo Mode
               </span>
-              <Badge tone="amber">Local Evaluation</Badge>
+              <Badge tone="emerald">Local Evaluation</Badge>
             </div>
-            <div className="rounded-lg bg-slate-50 border border-slate-200 p-3 text-xs text-slate-600 space-y-1 mb-3">
+            <div className="rounded-[12px] bg-[#F8F8F8] border border-[#EEEEEE] p-3 text-xs text-[#777777] space-y-1 mb-3">
               <p>
-                <span className="font-medium text-slate-800">Email:</span> demo@careerpilot.ai
+                <span className="font-medium text-[#080808]">Email:</span> demo@careerpilot.ai
               </p>
               <p>
-                <span className="font-medium text-slate-800">Password:</span> Demo@12345
+                <span className="font-medium text-[#080808]">Password:</span> Demo@12345
               </p>
             </div>
             <Button
@@ -178,7 +191,7 @@ export default function LoginSignupPage({ initialMode = 'login' }) {
                 setError('');
               }}
             >
-              <Sparkles className="w-4 h-4 text-indigo-600" />
+              <UserCheck className="w-4 h-4 text-[#245C28]" />
               Try Demo Account
             </Button>
           </div>

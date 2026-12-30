@@ -1,8 +1,11 @@
-import { AlertCircle, CheckCircle2, Info, Loader2 } from 'lucide-react';
+import { AlertCircle, CheckCircle2, Info, Loader2, RefreshCw } from 'lucide-react';
 
-export function Card({ children, className = '' }) {
+export function Card({ children, className = '', ...props }) {
   return (
-    <div className={`bg-white border border-slate-200 rounded-xl shadow-sm ${className}`}>
+    <div
+      className={`bg-white border border-[#EEEEEE] rounded-[16px] shadow-[0_8px_24px_rgba(8,8,8,0.04)] ${className}`}
+      {...props}
+    >
       {children}
     </div>
   );
@@ -11,28 +14,30 @@ export function Card({ children, className = '' }) {
 export function PageHeader({ title, description, actions }) {
   return (
     <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between mb-6">
-      <div>
-        <h1 className="text-2xl font-semibold tracking-tight text-slate-900">{title}</h1>
-        {description && <p className="text-sm text-slate-500 mt-1">{description}</p>}
+      <div className="min-w-0">
+        <h1 className="text-2xl font-bold tracking-tight text-[#080808]">{title}</h1>
+        {description && <p className="text-sm text-[#777777] mt-1">{description}</p>}
       </div>
-      {actions && <div className="flex flex-wrap items-center gap-2">{actions}</div>}
+      {actions && <div className="flex flex-wrap items-center gap-2 shrink-0">{actions}</div>}
     </div>
   );
 }
 
 const BADGE_STYLES = {
-  slate: 'bg-slate-100 text-slate-700 border-slate-200',
-  indigo: 'bg-indigo-50 text-indigo-700 border-indigo-200',
-  emerald: 'bg-emerald-50 text-emerald-700 border-emerald-200',
-  amber: 'bg-amber-50 text-amber-800 border-amber-200',
-  rose: 'bg-rose-50 text-rose-700 border-rose-200',
-  sky: 'bg-sky-50 text-sky-700 border-sky-200',
+  slate: 'bg-[#F8F8F8] text-[#777777] border-[#EEEEEE]',
+  indigo: 'bg-[#EAF9E1] text-[#245C28] border-[#C8F5A8]',
+  primary: 'bg-[#EAF9E1] text-[#245C28] border-[#C8F5A8]',
+  emerald: 'bg-[#EAF9E1] text-[#245C28] border-[#C8F5A8]',
+  lime: 'bg-[#B4F87C] text-[#080808] border-[#A3EC67]',
+  amber: 'bg-[#F8F8F8] text-[#080808] border-[#D8D8D8]',
+  rose: 'bg-[#101010] text-white border-[#101010]',
+  sky: 'bg-[#F8F8F8] text-[#080808] border-[#D8D8D8]',
 };
 
 export function Badge({ children, tone = 'slate', className = '' }) {
   return (
     <span
-      className={`inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium border ${
+      className={`inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-semibold border ${
         BADGE_STYLES[tone] || BADGE_STYLES.slate
       } ${className}`}
     >
@@ -50,21 +55,26 @@ export function Button({
   ...props
 }) {
   const variants = {
-    primary: 'bg-indigo-600 text-white hover:bg-indigo-700 focus:ring-indigo-500',
-    secondary: 'bg-white text-slate-700 border border-slate-300 hover:bg-slate-50 focus:ring-slate-400',
-    success: 'bg-emerald-600 text-white hover:bg-emerald-700 focus:ring-emerald-500',
-    danger: 'bg-rose-600 text-white hover:bg-rose-700 focus:ring-rose-500',
-    ghost: 'text-slate-600 hover:bg-slate-100 focus:ring-slate-400',
+    primary:
+      'bg-[#B4F87C] text-[#080808] hover:bg-[#A3EC67] focus-visible:ring-[#245C28]',
+    secondary:
+      'bg-white text-[#080808] border border-[#EEEEEE] hover:bg-[#F8F8F8] hover:border-[#D8D8D8] focus-visible:ring-[#080808]',
+    success:
+      'bg-[#B4F87C] text-[#080808] hover:bg-[#A3EC67] focus-visible:ring-[#245C28]',
+    danger:
+      'bg-[#101010] text-white hover:bg-[#080808] focus-visible:ring-[#080808]',
+    ghost:
+      'text-[#080808] hover:bg-[#F8F8F8] hover:text-[#245C28] focus-visible:ring-[#080808]',
   };
   const sizes = {
-    sm: 'px-3 py-1.5 text-xs',
-    md: 'px-4 py-2 text-sm',
-    lg: 'px-5 py-2.5 text-sm',
+    sm: 'px-3 py-1.5 text-xs min-h-[32px]',
+    md: 'px-4 py-2 text-sm min-h-[38px]',
+    lg: 'px-5 py-2.5 text-sm min-h-[42px]',
   };
   return (
     <button
       disabled={disabled}
-      className={`inline-flex items-center justify-center gap-2 font-medium rounded-lg transition-colors focus:outline-none focus:ring-2 focus:ring-offset-1 disabled:opacity-50 disabled:cursor-not-allowed ${
+      className={`inline-flex items-center justify-center gap-2 font-semibold rounded-[12px] transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-offset-2 disabled:opacity-50 disabled:cursor-not-allowed ${
         variants[variant] || variants.primary
       } ${sizes[size] || sizes.md} ${className}`}
       {...props}
@@ -74,12 +84,12 @@ export function Button({
   );
 }
 
-export function Alert({ type = 'info', children, className = '' }) {
+export function Alert({ type = 'info', children, onRetry, retryLabel = 'Retry', className = '' }) {
   const styles = {
-    error: 'bg-rose-50 border-rose-200 text-rose-800',
-    success: 'bg-emerald-50 border-emerald-200 text-emerald-800',
-    info: 'bg-sky-50 border-sky-200 text-sky-800',
-    warning: 'bg-amber-50 border-amber-200 text-amber-800',
+    error: 'bg-[#101010] border-[#080808] text-white',
+    success: 'bg-[#EAF9E1] border-[#C8F5A8] text-[#245C28]',
+    info: 'bg-[#F8F8F8] border-[#D8D8D8] text-[#080808]',
+    warning: 'bg-[#F8F8F8] border-[#D8D8D8] text-[#080808]',
   };
   const icons = {
     error: AlertCircle,
@@ -87,60 +97,75 @@ export function Alert({ type = 'info', children, className = '' }) {
     info: Info,
     warning: AlertCircle,
   };
+  const iconTone = {
+    error: 'text-[#B4F87C]',
+    success: 'text-[#245C28]',
+    info: 'text-[#245C28]',
+    warning: 'text-[#080808]',
+  };
   const Icon = icons[type] || Info;
   return (
-    <div className={`flex items-start gap-2.5 p-3.5 rounded-lg border text-sm ${styles[type]} ${className}`}>
-      <Icon className="w-4 h-4 mt-0.5 shrink-0" />
-      <div className="flex-1">{children}</div>
+    <div
+      className={`flex items-start justify-between gap-3 p-3.5 rounded-[12px] border text-sm ${styles[type]} ${className}`}
+    >
+      <div className="flex items-start gap-2.5 min-w-0 flex-1">
+        <Icon className={`w-4 h-4 mt-0.5 shrink-0 ${iconTone[type] || ''}`} aria-hidden="true" />
+        <div className="min-w-0 flex-1">{children}</div>
+      </div>
+      {onRetry && (
+        <button
+          type="button"
+          onClick={onRetry}
+          className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-xs font-semibold bg-white text-[#080808] border border-[#EEEEEE] hover:bg-[#F8F8F8] transition-colors shrink-0 min-h-[28px]"
+        >
+          <RefreshCw className="w-3.5 h-3.5" aria-hidden="true" />
+          <span>{retryLabel}</span>
+        </button>
+      )}
     </div>
   );
 }
 
 export function LoadingSpinner({ label = 'Loading...' }) {
   return (
-    <div className="flex items-center justify-center gap-2.5 py-10 text-slate-500 text-sm">
-      <Loader2 className="w-5 h-5 animate-spin text-indigo-600" />
+    <div className="flex items-center justify-center gap-2.5 py-10 text-[#777777] text-sm">
+      <Loader2 className="w-5 h-5 animate-spin text-[#245C28]" aria-hidden="true" />
       <span>{label}</span>
     </div>
   );
 }
 
-export function EmptyState({ icon: Icon, title, description, action }) {
+export function Skeleton({ className = '' }) {
   return (
-    <Card className="p-10 text-center">
-      {Icon && (
-        <div className="mx-auto w-11 h-11 rounded-full bg-slate-100 flex items-center justify-center text-slate-500 mb-3">
-          <Icon className="w-5 h-5" />
-        </div>
-      )}
-      <h3 className="text-sm font-semibold text-slate-900">{title}</h3>
-      {description && <p className="text-sm text-slate-500 mt-1 max-w-md mx-auto">{description}</p>}
-      {action && <div className="mt-4">{action}</div>}
+    <div
+      aria-hidden="true"
+      className={`animate-pulse rounded-[12px] bg-[#EEEEEE] ${className}`}
+    />
+  );
+}
+
+export function SkeletonCard({ lines = 3, className = '' }) {
+  return (
+    <Card className={`p-5 space-y-3 ${className}`}>
+      <Skeleton className="h-4 w-1/3" />
+      {Array.from({ length: lines }).map((_, idx) => (
+        <Skeleton key={idx} className={`h-3 ${idx === lines - 1 ? 'w-2/3' : 'w-full'}`} />
+      ))}
     </Card>
   );
 }
 
-export function StatCard({ label, value, icon: Icon, hint, tone = 'indigo' }) {
-  const iconColors = {
-    indigo: 'bg-indigo-50 text-indigo-600',
-    emerald: 'bg-emerald-50 text-emerald-600',
-    amber: 'bg-amber-50 text-amber-600',
-    sky: 'bg-sky-50 text-sky-600',
-  };
+export function EmptyState({ icon: Icon, title, description, action }) {
   return (
-    <Card className="p-5">
-      <div className="flex items-start justify-between">
-        <div>
-          <p className="text-xs font-medium uppercase tracking-wider text-slate-500">{label}</p>
-          <p className="text-2xl font-semibold text-slate-900 mt-1.5">{value}</p>
-          {hint && <p className="text-xs text-slate-500 mt-1">{hint}</p>}
+    <Card className="p-8 sm:p-10 text-center">
+      {Icon && (
+        <div className="mx-auto w-11 h-11 rounded-full bg-[#EAF9E1] flex items-center justify-center text-[#245C28] mb-3">
+          <Icon className="w-5 h-5" aria-hidden="true" />
         </div>
-        {Icon && (
-          <div className={`p-2.5 rounded-lg ${iconColors[tone] || iconColors.indigo}`}>
-            <Icon className="w-5 h-5" />
-          </div>
-        )}
-      </div>
+      )}
+      <h3 className="text-base font-semibold text-[#080808]">{title}</h3>
+      {description && <p className="text-sm text-[#777777] mt-1 max-w-md mx-auto">{description}</p>}
+      {action && <div className="mt-4">{action}</div>}
     </Card>
   );
 }

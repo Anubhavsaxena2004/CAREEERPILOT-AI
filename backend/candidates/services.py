@@ -30,6 +30,35 @@ def candidate_for_agents(user, profile) -> dict:
     }
 
 
+def extract_profile_from_resume(user, resume_text: str) -> dict:
+    """Run ProfileAgent on resume_text and return structured suggestions without saving."""
+    result = ProfileAgent().run(resume_text)
+    include_records = result['extraction_method'] != 'heuristic'
+    extracted = {
+        'skills': result['skills'],
+        'preferred_roles': result['preferred_roles'],
+        'preferred_location': result.get('location', ''),
+        'education': result['education'] if include_records else [],
+        'experience': result['experience'] if include_records else [],
+        'projects': result['projects'] if include_records else [],
+        'extraction_method': result['extraction_method'],
+        'warnings': result['warnings'],
+    }
+    AgentExecution.objects.create(
+        user=user,
+        agent_name='profile_agent',
+        input_data={'resume_characters': len(resume_text)},
+        output_data={
+            'filled_fields': [],
+            'extraction_method': result['extraction_method'],
+            'warnings': result['warnings'],
+            'preview_only': True,
+        },
+        status=result['status'],
+    )
+    return extracted
+
+
 def fill_profile_from_resume(user, resume_text: str) -> list[str]:
     """Fill the profile fields the user has left empty. Return the names of those filled."""
     profile, _ = CandidateProfile.objects.get_or_create(user=user)

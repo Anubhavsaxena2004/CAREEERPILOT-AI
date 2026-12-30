@@ -3,15 +3,15 @@ import { Check, Pencil, Plus, X } from 'lucide-react';
 
 import { Button, Card } from '../UI';
 
-function TagEditor({ label, items, onChange, placeholder, emptyText, tone = 'indigo' }) {
+function TagEditor({ label, items, onChange, placeholder, emptyText, tone = 'green' }) {
   const [newItem, setNewItem] = useState('');
   const [editingIndex, setEditingIndex] = useState(null);
   const [editingValue, setEditingValue] = useState('');
 
   const toneClasses =
-    tone === 'indigo'
-      ? 'bg-indigo-50 text-indigo-700 border-indigo-200'
-      : 'bg-slate-100 text-slate-700 border-slate-200';
+    tone === 'green'
+      ? 'bg-[#EAF9E1] text-[#245C28] border-[#C8F5A8]'
+      : 'bg-[#F8F8F8] text-[#080808] border-[#EEEEEE]';
 
   const handleAdd = () => {
     const trimmed = newItem.trim();
@@ -36,7 +36,7 @@ function TagEditor({ label, items, onChange, placeholder, emptyText, tone = 'ind
       <label className="block text-sm font-medium text-slate-700 mb-2">{label}</label>
       <div className="flex flex-wrap gap-2 mb-3">
         {items.length === 0 ? (
-          <span className="text-xs text-slate-400">{emptyText}</span>
+          <span className="text-xs text-[#888888]">{emptyText}</span>
         ) : (
           items.map((item, index) =>
             editingIndex === index ? (
@@ -51,13 +51,13 @@ function TagEditor({ label, items, onChange, placeholder, emptyText, tone = 'ind
                       handleSaveEdit(index);
                     }
                   }}
-                  className="rounded-md border border-indigo-400 px-2 py-1 text-xs focus:outline-none"
+                  className="rounded-md border border-[#080808] px-2 py-1 text-xs focus:outline-none"
                   autoFocus
                 />
                 <button
                   type="button"
                   onClick={() => handleSaveEdit(index)}
-                  className="p-1 text-emerald-600 hover:text-emerald-700"
+                  className="p-1 text-[#245C28] hover:text-[#080808]"
                   aria-label="Save tag"
                 >
                   <Check className="w-3.5 h-3.5" />
@@ -65,7 +65,7 @@ function TagEditor({ label, items, onChange, placeholder, emptyText, tone = 'ind
                 <button
                   type="button"
                   onClick={() => setEditingIndex(null)}
-                  className="p-1 text-slate-400 hover:text-slate-600"
+                  className="p-1 text-[#777777] hover:text-[#080808]"
                   aria-label="Cancel edit"
                 >
                   <X className="w-3.5 h-3.5" />
@@ -114,7 +114,7 @@ function TagEditor({ label, items, onChange, placeholder, emptyText, tone = 'ind
             }
           }}
           placeholder={placeholder}
-          className="flex-1 rounded-lg border border-slate-300 px-3 py-1.5 text-sm focus:border-indigo-500 focus:outline-none focus:ring-1 focus:ring-indigo-500"
+          className="flex-1 rounded-[12px] border border-[#E5E5E5] px-3 py-1.5 text-sm text-[#080808] focus:border-[#080808] focus:outline-none"
         />
         <Button type="button" variant="secondary" size="sm" onClick={handleAdd}>
           <Plus className="w-3.5 h-3.5" /> Add
@@ -135,8 +135,8 @@ export default function SkillsSection({
   return (
     <Card className="p-6 space-y-6">
       <div>
-        <h3 className="text-base font-semibold text-slate-900">Skills & Career Preferences</h3>
-        <p className="text-xs text-slate-500 mt-0.5">
+        <h3 className="text-base font-semibold text-[#101010]">Skills & Career Preferences</h3>
+        <p className="text-xs text-[#777777] mt-0.5">
           Manage your technical skills and target internship/job preferences.
         </p>
       </div>
@@ -147,7 +147,7 @@ export default function SkillsSection({
         onChange={onSkillsChange}
         placeholder="Add a skill (e.g. Python, Django, React.js)"
         emptyText="No skills added yet."
-        tone="indigo"
+        tone="green"
       />
 
       <TagEditor
@@ -156,11 +156,11 @@ export default function SkillsSection({
         onChange={onPreferredRolesChange}
         placeholder="Add a target role (e.g. Full Stack Developer Intern)"
         emptyText="No preferred roles added yet."
-        tone="slate"
+        tone="neutral"
       />
 
       <div>
-        <label htmlFor="preferred-location" className="block text-sm font-medium text-slate-700 mb-1">
+        <label htmlFor="preferred-location" className="block text-sm font-medium text-[#080808] mb-1">
           Preferred Location
         </label>
         <input
@@ -169,7 +169,7 @@ export default function SkillsSection({
           value={preferredLocation}
           onChange={(e) => onPreferredLocationChange(e.target.value)}
           placeholder="e.g. Remote / India"
-          className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm focus:border-indigo-500 focus:outline-none focus:ring-1 focus:ring-indigo-500"
+          className="w-full rounded-[12px] border border-[#E5E5E5] px-3 py-2 text-sm text-[#080808] focus:border-[#080808] focus:outline-none"
         />
       </div>
     </Card>

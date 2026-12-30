@@ -1,7 +1,8 @@
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { MemoryRouter } from 'react-router-dom';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { profileService } from '../services/api';
+import { profileService, resumeService } from '../services/api';
 import CandidateProfilePage from './CandidateProfilePage';
 
 vi.mock('../services/api', async (importOriginal) => {
@@ -11,6 +12,9 @@ vi.mock('../services/api', async (importOriginal) => {
     profileService: {
       get: vi.fn(),
       update: vi.fn(),
+    },
+    resumeService: {
+      upload: vi.fn(),
     },
   };
 });
@@ -60,7 +64,11 @@ describe('CandidateProfilePage structured UI', () => {
   });
 
   it('renders structured cards and tags without raw JSON textareas', async () => {
-    render(<CandidateProfilePage />);
+    render(
+      <MemoryRouter>
+        <CandidateProfilePage />
+      </MemoryRouter>
+    );
 
     await waitFor(() => {
       expect(screen.getByText('B.Tech Computer Science and Engineering (AI)')).toBeInTheDocument();
@@ -73,7 +81,11 @@ describe('CandidateProfilePage structured UI', () => {
   });
 
   it('allows adding education and saving structured JSON back to backend', async () => {
-    render(<CandidateProfilePage />);
+    render(
+      <MemoryRouter>
+        <CandidateProfilePage />
+      </MemoryRouter>
+    );
 
     await waitFor(() => {
       expect(screen.getByText('Add Education')).toBeInTheDocument();
@@ -106,7 +118,11 @@ describe('CandidateProfilePage structured UI', () => {
   });
 
   it('allows cancelling unsaved deletions', async () => {
-    render(<CandidateProfilePage />);
+    render(
+      <MemoryRouter>
+        <CandidateProfilePage />
+      </MemoryRouter>
+    );
 
     await waitFor(() => {
       expect(screen.getByLabelText('Delete B.Tech Computer Science and Engineering (AI)')).toBeInTheDocument();
@@ -123,6 +139,107 @@ describe('CandidateProfilePage structured UI', () => {
     expect(
       screen.getByText('B.Tech Computer Science and Engineering (AI)')
     ).toBeInTheDocument();
+    expect(profileService.update).not.toHaveBeenCalled();
+  });
+
+  it('uploads a resume in preview mode, stages field updates, and saves only after user confirmation', async () => {
+    resumeService.upload.mockResolvedValue({
+      reused: false,
+      extracted_text: 'Hardik Talwar\nSkills: Python, FastAPI, Docker',
+      extracted_profile: {
+        skills: ['Python', 'FastAPI', 'Docker'],
+        preferred_roles: ['Backend Engineer'],
+        preferred_location: '',
+        education: [],
+        experience: [],
+        projects: [],
+        extraction_method: 'heuristic',
+        warnings: [],
+      },
+    });
+
+    render(
+      <MemoryRouter>
+        <CandidateProfilePage />
+      </MemoryRouter>
+    );
+
+    await waitFor(() => {
+      expect(screen.getByText('Create profile through your resume')).toBeInTheDocument();
+    });
+
+    const fileInput = screen.getByLabelText('Choose PDF resume');
+    const pdfFile = new File(['%PDF-1.4 dummy'], 'resume.pdf', { type: 'application/pdf' });
+    fireEvent.change(fileInput, { target: { files: [pdfFile] } });
+
+    fireEvent.click(screen.getByRole('button', { name: /extract & preview updates/i }));
+
+    await waitFor(() => {
+      expect(resumeService.upload).toHaveBeenCalledWith(pdfFile, { preview: true });
+    });
+
+    expect(await screen.findByText('Resume Extraction Ready for Review')).toBeInTheDocument();
+    expect(screen.getByText('Added 2 skills')).toBeInTheDocument();
+    expect(screen.getByText('Added 1 preferred role')).toBeInTheDocument();
+    expect(screen.getByText('FastAPI')).toBeInTheDocument();
+    expect(screen.getByText('Docker')).toBeInTheDocument();
+
+    // Not saved to backend yet until the user confirms
+    expect(profileService.update).not.toHaveBeenCalled();
+
+    const confirmButtons = screen.getAllByRole('button', { name: /confirm & save changes/i });
+    fireEvent.click(confirmButtons[0]);
+
+    await waitFor(() => {
+      expect(profileService.update).toHaveBeenCalledTimes(1);
+    });
+
+    const sentPayload = profileService.update.mock.calls[0][0];
+    expect(sentPayload.skills).toEqual(['Python', 'Django', 'React.js', 'FastAPI', 'Docker']);
+    expect(sentPayload.preferred_roles).toEqual([
+      'Full Stack Developer Intern',
+      'Backend Engineer',
+    ]);
+    expect(await screen.findByText('Candidate profile confirmed and saved.')).toBeInTheDocument();
+  });
+
+  it('allows discarding staged resume updates before saving', async () => {
+    resumeService.upload.mockResolvedValue({
+      reused: true,
+      extracted_text: 'Skills: GraphQL',
+      extracted_profile: {
+        skills: ['GraphQL'],
+        preferred_roles: [],
+        preferred_location: '',
+        education: [],
+        experience: [],
+        projects: [],
+        extraction_method: 'heuristic',
+        warnings: [],
+      },
+    });
+
+    render(
+      <MemoryRouter>
+        <CandidateProfilePage />
+      </MemoryRouter>
+    );
+
+    await waitFor(() => {
+      expect(screen.getByLabelText('Choose PDF resume')).toBeInTheDocument();
+    });
+
+    const pdfFile = new File(['%PDF-1.4 dummy'], 'resume.pdf', { type: 'application/pdf' });
+    fireEvent.change(screen.getByLabelText('Choose PDF resume'), {
+      target: { files: [pdfFile] },
+    });
+    fireEvent.click(screen.getByRole('button', { name: /extract & preview updates/i }));
+
+    expect(await screen.findByText('GraphQL')).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole('button', { name: /discard resume updates/i }));
+
+    expect(screen.queryByText('GraphQL')).not.toBeInTheDocument();
     expect(profileService.update).not.toHaveBeenCalled();
   });
 });
