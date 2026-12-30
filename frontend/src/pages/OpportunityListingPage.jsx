@@ -507,8 +507,8 @@ export default function OpportunityListingPage() {
                         {opp.company?.name}
                       </p>
                     </div>
-                    <Badge tone={opp.is_sample ? 'slate' : 'emerald'} className="shrink-0">
-                      {opp.source || 'Stored'}
+                    <Badge tone={opp.is_sample ? 'amber' : 'emerald'} className="shrink-0">
+                      {opp.is_sample ? 'Demo Opportunity' : opp.source || 'Stored'}
                     </Badge>
                   </div>
 
