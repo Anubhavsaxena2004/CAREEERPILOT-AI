@@ -3,14 +3,17 @@ import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom';
 import Layout from './components/Layout';
 import ProtectedRoute from './components/ProtectedRoute';
 import { AuthProvider } from './hooks/useAuth';
+import AnswerAcePage from './pages/AnswerAcePage';
 import ApplicationTrackerPage from './pages/ApplicationTrackerPage';
 import ApprovalsPage from './pages/ApprovalsPage';
 import CandidateProfilePage from './pages/CandidateProfilePage';
 import DashboardPage from './pages/DashboardPage';
 import LandingPage from './pages/LandingPage';
 import LoginSignupPage from './pages/LoginSignupPage';
+import NetworkNavigatorPage from './pages/NetworkNavigatorPage';
 import OpportunityDetailsPage from './pages/OpportunityDetailsPage';
 import OpportunityListingPage from './pages/OpportunityListingPage';
+import PortfolioPathfinderPage from './pages/PortfolioPathfinderPage';
 
 export default function App() {
   return (
@@ -33,6 +36,9 @@ export default function App() {
             <Route path="/opportunities/:id" element={<OpportunityDetailsPage />} />
             <Route path="/applications" element={<ApplicationTrackerPage />} />
             <Route path="/approvals" element={<ApprovalsPage />} />
+            <Route path="/pathfinder" element={<PortfolioPathfinderPage />} />
+            <Route path="/answerace" element={<AnswerAcePage />} />
+            <Route path="/network" element={<NetworkNavigatorPage />} />
             <Route path="/profile" element={<CandidateProfilePage />} />
 
             {/* Redirects for merged legacy routes */}

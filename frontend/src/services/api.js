@@ -145,3 +145,32 @@ export const applicationService = {
 export const agentService = {
   logs: () => apiClient.get('/agents/logs/').then((r) => r.data),
 };
+
+export const pathfinderService = {
+  generate: (payload) => apiClient.post('/pathfinder/generate/', payload).then((r) => r.data),
+  blueprint: (payload) => apiClient.post('/pathfinder/blueprint/', payload).then((r) => r.data),
+  listSaved: () => apiClient.get('/pathfinder/projects/').then((r) => r.data),
+  save: (payload) => apiClient.post('/pathfinder/projects/save/', payload).then((r) => r.data),
+  remove: (id) => apiClient.delete(`/pathfinder/projects/${id}/`),
+};
+
+export const answerAceService = {
+  generateQuestion: (payload) => apiClient.post('/answerace/question/', payload).then((r) => r.data),
+  evaluate: (payload) => apiClient.post('/answerace/evaluate/', payload).then((r) => r.data),
+  listSessions: () => apiClient.get('/answerace/sessions/').then((r) => r.data),
+};
+
+export const networkService = {
+  discover: (payload) => apiClient.post('/network/discover/', payload).then((r) => r.data),
+  listContacts: () => apiClient.get('/network/contacts/').then((r) => r.data),
+  saveContact: (payload) => apiClient.post('/network/contacts/', payload).then((r) => r.data),
+  updateContact: (id, payload) =>
+    apiClient.patch(`/network/contacts/${id}/`, payload).then((r) => r.data),
+  generateMessage: (payload) =>
+    apiClient.post('/network/message/generate/', payload).then((r) => r.data),
+  listMessages: () => apiClient.get('/network/messages/').then((r) => r.data),
+  updateMessage: (id, payload) =>
+    apiClient.patch(`/network/messages/${id}/`, payload).then((r) => r.data),
+  sendMessage: (id, payload) =>
+    apiClient.post(`/network/messages/${id}/send/`, payload).then((r) => r.data),
+};

@@ -7,12 +7,15 @@ import {
   ClipboardCheck,
   Compass,
   Home,
+  Layers,
   LayoutDashboard,
   LogOut,
+  MessageSquare,
   PanelLeftClose,
   PanelLeftOpen,
   Search,
   UserCircle,
+  Users,
 } from 'lucide-react';
 
 import { useAuth } from '../hooks/useAuth';
@@ -38,6 +41,15 @@ const NAV_GROUPS = [
     id: 'review',
     label: 'REVIEW',
     items: [{ to: '/approvals', label: 'Approvals', icon: CheckSquare, showBadge: true }],
+  },
+  {
+    id: 'ai-tools',
+    label: 'AI CAREER TOOLS',
+    items: [
+      { to: '/pathfinder', label: 'Portfolio Pathfinder', icon: Layers },
+      { to: '/answerace', label: 'AnswerAce', icon: MessageSquare },
+      { to: '/network', label: 'Network Navigator', icon: Users },
+    ],
   },
   {
     id: 'you',
@@ -66,6 +78,15 @@ function getRouteMeta(pathname) {
   }
   if (pathname.startsWith('/approvals')) {
     return { title: 'Approvals', subtitle: 'Review outreach drafts & application autofill' };
+  }
+  if (pathname.startsWith('/pathfinder')) {
+    return { title: 'Portfolio Pathfinder', subtitle: 'AI project blueprints & roadmaps' };
+  }
+  if (pathname.startsWith('/answerace')) {
+    return { title: 'AnswerAce', subtitle: 'AI interview answer coach & STAR feedback' };
+  }
+  if (pathname.startsWith('/network')) {
+    return { title: 'Network Navigator', subtitle: 'Referral & outreach assistant' };
   }
   if (pathname.startsWith('/profile')) {
     return { title: 'Profile', subtitle: 'Resume extraction, skills & preferences' };
