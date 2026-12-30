@@ -86,6 +86,7 @@ INSTALLED_APPS = [
     'outreach',
     'agents',
     'workflows',
+    'career_tools',
 ]
 
 MIDDLEWARE = [
@@ -212,3 +213,16 @@ SIMPLE_JWT = {
     ),
     'AUTH_HEADER_TYPES': ('Bearer',),
 }
+
+# Email / SMTP configuration (uses console backend when EMAIL_HOST is not configured)
+EMAIL_HOST = os.getenv('EMAIL_HOST', '').strip()
+EMAIL_PORT = int(os.getenv('EMAIL_PORT', '587'))
+EMAIL_HOST_USER = os.getenv('EMAIL_HOST_USER', '').strip()
+EMAIL_HOST_PASSWORD = os.getenv('EMAIL_HOST_PASSWORD', '').strip()
+EMAIL_USE_TLS = os.getenv('EMAIL_USE_TLS', 'True').lower() in ('true', '1', 'yes')
+DEFAULT_FROM_EMAIL = os.getenv('DEFAULT_FROM_EMAIL', 'noreply@careerpilot.local').strip()
+EMAIL_BACKEND = (
+    'django.core.mail.backends.smtp.EmailBackend'
+    if EMAIL_HOST
+    else 'django.core.mail.backends.console.EmailBackend'
+)
